@@ -403,7 +403,7 @@ function Formulario({ inicial, onCancelar, onGuardado }: { inicial: Borrador; on
 
       <div className="flex flex-wrap gap-3">
         <button type="submit" disabled={!listo || enviando} className="rounded-md bg-sena px-4 py-2 text-sm font-medium text-white hover:bg-sena-oscuro disabled:opacity-50">
-          {enviando ? "Guardando…" : editando ? "Guardar cambios y avisar" : `Convocar a ${b.elegidos.size || ""} aprendiz${b.elegidos.size === 1 ? "" : "es"}`.replace("  ", " ")}
+          {enviando ? "Guardando…" : editando ? "Guardar cambios y avisar" : `Convocar a ${b.elegidos.size || ""} ${b.elegidos.size === 1 ? "aprendiz" : "aprendices"}`.replace("  ", " ")}
         </button>
         <button type="button" onClick={onCancelar} className="rounded-md border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-300">
           Cancelar
