@@ -63,6 +63,7 @@ const gruposCoordinacion = (estructuraExtra: Grupo["items"] = []): Grupo[] => [
     icono: "❓",
     items: [
       { href: "/formulario/ayuda", label: "Guía de uso" },
+      { href: "/formulario/coordinador/entrenamiento", label: "Entrenamiento" },
       { href: "/formulario/coordinador/perfil", label: "Mi perfil" },
     ],
   },

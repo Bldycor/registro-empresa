@@ -19,6 +19,7 @@ import {
 } from "@/lib/validations";
 import { calcularSlotsBitacoras } from "@/lib/bitacora-fechas";
 import { TODAS_LAS_VARIABLES, variableLabel } from "@/lib/evaluacion-variables";
+import { FICHA_REAL, USUARIO_REAL } from "@/lib/entrenamiento";
 
 // Consultas y reportes (requisitos §3.5). Una sola consulta alimenta los tres reportes, que se
 // reparten la información para no repetirla:
@@ -137,6 +138,8 @@ export async function construirReporte(f: FiltrosReporte) {
   };
   const where: Prisma.UserWhereInput = {
     role: "APRENDIZ",
+    // El caso de entrenamiento no cuenta en ningún indicador (src/lib/entrenamiento.ts).
+    ...USUARIO_REAL,
     ...(Object.keys(ficha).length ? { ficha } : {}),
     ...filtroCoordinacion(f.coordinacion),
     ...(f.estado ? { estado: f.estado as EstadoAprendiz } : {}),
@@ -196,23 +199,23 @@ export async function construirReporte(f: FiltrosReporte) {
       orderBy: [{ nombres: "asc" }, { apellidos: "asc" }],
     }),
     prisma.ficha.findMany({
-      where: { aprendices: { some: {} } },
+      where: { aprendices: { some: {} }, ...FICHA_REAL },
       select: { codigo: true, programa: true },
       orderBy: { codigo: "asc" },
     }),
     prisma.user.findMany({
-      where: { role: "INSTRUCTOR" },
+      where: { role: "INSTRUCTOR", ...USUARIO_REAL },
       select: { id: true, nombres: true, apellidos: true },
       orderBy: [{ nombres: "asc" }, { apellidos: "asc" }],
     }),
     prisma.companyProfile.findMany({
-      where: { user: { role: "APRENDIZ" } },
+      where: { user: { role: "APRENDIZ", ...USUARIO_REAL } },
       distinct: ["empresaPatrocinadora"],
       select: { empresaPatrocinadora: true },
       orderBy: { empresaPatrocinadora: "asc" },
     }),
     // Desde cuándo SEPA recibe bitácoras: la primera que se registró en el sistema.
-    prisma.bitacora.aggregate({ _min: { createdAt: true } }),
+    prisma.bitacora.aggregate({ where: { user: USUARIO_REAL }, _min: { createdAt: true } }),
   ]);
 
   const hoy = new Date();

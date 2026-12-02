@@ -2,6 +2,7 @@
 // que agendan reuniones arrancan mucho más rápido en Vercel.
 import { auth, calendar } from "@googleapis/calendar";
 import crypto from "crypto";
+import { esCorreoEntrenamiento } from "@/lib/entrenamiento";
 
 const TIME_ZONE = "America/Bogota";
 
@@ -36,6 +37,8 @@ type EventInput = {
   attendees: string[];
 };
 
+const SIN_EVENTO = { meetLink: null, eventLink: null, eventId: null };
+
 export async function createCalendarMeetEvent({
   summary,
   description,
@@ -44,6 +47,8 @@ export async function createCalendarMeetEvent({
   horaFin,
   attendees,
 }: EventInput) {
+  // Caso de entrenamiento: no se crea ningún evento real (cae al enlace de respaldo).
+  if (attendees.some(esCorreoEntrenamiento)) return SIN_EVENTO;
   const calendar = getCalendarClient();
 
   const { data } = await calendar.events.insert({
@@ -81,6 +86,7 @@ export async function updateCalendarMeetEvent({
   horaFin,
   attendees,
 }: EventInput & { eventId: string }) {
+  if (attendees.some(esCorreoEntrenamiento)) return SIN_EVENTO;
   const calendar = getCalendarClient();
 
   const { data } = await calendar.events.update({

@@ -7,6 +7,7 @@ import { sendAvisoPlazosEmail, sendRecordatorioReunionEmail, sendResumenSemanalE
 import { datosResumenSemanal } from "@/lib/resumen-semanal";
 import { fechaEnColombia } from "@/lib/plazos-institucionales";
 import { recordatoriosPendientes } from "@/lib/recordatorio-reuniones";
+import { USUARIO_REAL } from "@/lib/entrenamiento";
 
 export const dynamic = "force-dynamic";
 // Un correo por aprendiz con avisos, por SMTP y uno tras otro: el límite por defecto se queda corto.
@@ -21,7 +22,7 @@ const claveAviso = (clave: string, tipo: string, fechaLimite: Date) =>
 // Solo aprendices en curso y con fecha de inicio: los demás no tienen plazos que correr.
 function cargarAprendices() {
   return prisma.user.findMany({
-    where: { role: "APRENDIZ", estado: "ACTIVO", fechaInicioEtapaProductiva: { not: null } },
+    where: { role: "APRENDIZ", ...USUARIO_REAL, estado: "ACTIVO", fechaInicioEtapaProductiva: { not: null } },
     select: {
       id: true,
       nombres: true,

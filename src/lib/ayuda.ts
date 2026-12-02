@@ -226,6 +226,10 @@ const COORDINADOR: GuiaRol = {
           opcion: "Trazabilidad",
           que: "Quién hizo qué, cuándo y desde qué conexión: cada creación, cambio o borrado, cada ingreso, los intentos fallidos y las cuentas bloqueadas. Filtras por persona, acción, tipo de registro y fechas. Las contraseñas nunca se guardan ahí, y nadie puede editar ni borrar el registro.",
         },
+        {
+          opcion: "Entrenamiento",
+          que: "Un caso ficticio para enseñar SEPA sin tocar datos reales: un instructor y dos aprendices de la ficha 9999900 (Valentina, con las seis evidencias avaladas, y Daniela, a mitad de camino), con sus formatos diligenciados en PDF. Aquí ves las cuentas, la ruta de cada una y los PDF de práctica, y con un botón dejas el caso como al principio antes de cada sesión. No cuenta en tableros, reportes ni Excel, y no envía correos ni crea eventos de Google.",
+        },
         { opcion: "Mi perfil", que: "Actualizas tus datos de contacto." },
       ],
     },
@@ -478,6 +482,10 @@ export const ayudaMenu: Record<string, { icono: string; resumen: string }> = {
   "/formulario/coordinador/planes": {
     icono: "📝",
     resumen: "Autoriza el plan de mejoramiento: tu firma arranca el plazo.",
+  },
+  "/formulario/coordinador/entrenamiento": {
+    icono: "🎓",
+    resumen: "Cuentas ficticias y ruta para enseñar SEPA; restaura el caso.",
   },
   "/formulario/coordinador/avisos-rechazo": {
     icono: "✉️",

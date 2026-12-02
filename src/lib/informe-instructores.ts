@@ -4,6 +4,7 @@ import type { CoordinacionValue } from "@/lib/validations";
 import { diasHabilesEntre } from "@/lib/plazos-institucionales";
 import { superaTope } from "@/lib/tope-instructor";
 import { lecturaAlDia, type Lectura } from "@/lib/lectura-indicadores";
+import { USUARIO_REAL } from "@/lib/entrenamiento";
 
 // Informe de gestión de cada instructor (pedido de Coordinación, 9 oct 2026; solo Coordinación y
 // Admin): cómo va el seguimiento y control del acompañamiento de sus aprendices.
@@ -54,6 +55,7 @@ export async function construirInformeInstructores(
     prisma.user.findMany({
       where: {
         role: "INSTRUCTOR",
+        ...USUARIO_REAL,
         ...(coordinacion === "SIN" ? { coordinacion: null } : coordinacion ? { coordinacion: coordinacion as CoordinacionValue } : {}),
       },
       select: {
@@ -65,7 +67,7 @@ export async function construirInformeInstructores(
           select: {
             codigo: true,
             aprendices: {
-              where: { role: "APRENDIZ" },
+              where: { role: "APRENDIZ", ...USUARIO_REAL },
               select: {
                 id: true,
                 nombres: true,

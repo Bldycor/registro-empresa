@@ -16,23 +16,44 @@ import {
   componerSolicitudExtraordinaria,
   type HorarioReunion,
 } from "@/lib/citacion-correo";
+import { correoDeEntrenamiento } from "@/lib/entrenamiento";
 
 let cachedTransporter: Transporter | null = null;
 let usingTestAccount = false;
 
+// Ningún correo que toque el caso de entrenamiento sale (src/lib/entrenamiento.ts): si un
+// destinatario es @entrenamiento.invalid, no se envía a nadie. Envuelve a todos los envíos.
+function sinEntrenamiento(t: Transporter): Transporter {
+  return new Proxy(t, {
+    get(objetivo, prop, receptor) {
+      if (prop !== "sendMail") return Reflect.get(objetivo, prop, receptor);
+      return async (opciones: Parameters<Transporter["sendMail"]>[0]) => {
+        if (correoDeEntrenamiento(opciones)) {
+          console.log("[mailer] Correo de entrenamiento: no se envía.", opciones.subject ?? "");
+          return { messageId: "entrenamiento", accepted: [], rejected: [], pending: [], envelope: {}, response: "entrenamiento" };
+        }
+        return objetivo.sendMail(opciones);
+      };
+    },
+  });
+}
+
 async function getTransporter(): Promise<Transporter> {
   if (cachedTransporter) return cachedTransporter;
+  cachedTransporter = sinEntrenamiento(await crearTransporter());
+  return cachedTransporter;
+}
 
+async function crearTransporter(): Promise<Transporter> {
   const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS } = process.env;
 
   if (SMTP_HOST && SMTP_USER && SMTP_PASS) {
-    cachedTransporter = nodemailer.createTransport({
+    return nodemailer.createTransport({
       host: SMTP_HOST,
       port: Number(SMTP_PORT ?? 587),
       secure: Number(SMTP_PORT) === 465,
       auth: { user: SMTP_USER, pass: SMTP_PASS },
     });
-    return cachedTransporter;
   }
 
   // No hay SMTP configurado: usamos una cuenta de prueba (Ethereal) solo para
@@ -40,13 +61,12 @@ async function getTransporter(): Promise<Transporter> {
   // URL de vista previa que se imprime en la consola del servidor.
   usingTestAccount = true;
   const testAccount = await nodemailer.createTestAccount();
-  cachedTransporter = nodemailer.createTransport({
+  return nodemailer.createTransport({
     host: "smtp.ethereal.email",
     port: 587,
     secure: false,
     auth: { user: testAccount.user, pass: testAccount.pass },
   });
-  return cachedTransporter;
 }
 
 function buildIcsEvent(attributes: EventAttributes): Promise<string> {

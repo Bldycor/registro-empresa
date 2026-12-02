@@ -2,6 +2,7 @@ import { requireApiUser } from "@/lib/auth-guards";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { PersonalUpdateSchema } from "@/lib/validations";
+import { esCorreoEntrenamiento } from "@/lib/entrenamiento";
 
 export async function GET() {
   const { user: sesion, response } = await requireApiUser();
@@ -40,6 +41,15 @@ export async function PATCH(request: Request) {
   }
 
   const { email, celular, direccionResidencia, departamento, ciudad } = parsed.data;
+
+  // Una cuenta de entrenamiento conserva su correo reservado: así ningún correo real le llega.
+  const actual = await prisma.user.findUnique({ where: { id: sesion.id }, select: { email: true } });
+  if (esCorreoEntrenamiento(actual?.email) && !esCorreoEntrenamiento(email)) {
+    return NextResponse.json(
+      { error: { email: ["Esta es una cuenta de entrenamiento: su correo no se puede cambiar."] } },
+      { status: 400 }
+    );
+  }
 
   const existingEmail = await prisma.user.findUnique({ where: { email } });
   if (existingEmail && existingEmail.id !== sesion.id) {

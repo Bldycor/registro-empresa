@@ -4,6 +4,7 @@ import { sendRechazoEvidenciaEmail } from "@/lib/mailer";
 import { destinatariosReunion } from "@/lib/reuniones";
 import { describirEvidencia, type EvidenciaRechazada } from "@/lib/rechazo-evidencia-correo";
 import { ACCION_AVISO_RECHAZO, PRIMERA_BITACORA_CON_AVISO, ROL_REVISOR, anotarAviso, claveAviso } from "@/lib/notificar-rechazo";
+import { USUARIO_REAL } from "@/lib/entrenamiento";
 
 // Envío único del aviso de rechazo a las evidencias que ya estaban rechazadas antes de que existiera
 // el correo (pedido del usuario, 10 nov 2026). Mismas reglas del aviso automático: alternativa (la
@@ -29,7 +30,7 @@ const revisor = { select: { nombres: true, apellidos: true, role: true } } as co
 export async function rechazosSinAvisar(): Promise<RechazoPendiente[]> {
   const [aprendices, avisos] = await Promise.all([
     prisma.user.findMany({
-      where: { role: "APRENDIZ", estado: { notIn: ["CERTIFICADO", "DESERTADO"] } },
+      where: { role: "APRENDIZ", ...USUARIO_REAL, estado: { notIn: ["CERTIFICADO", "DESERTADO"] } },
       select: {
         id: true,
         nombres: true,

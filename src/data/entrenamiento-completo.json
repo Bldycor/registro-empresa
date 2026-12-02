@@ -1,0 +1,353 @@
+{
+ "_nota": "Caso FICTICIO del entrenamiento de SEPA (ver entrenamiento/personas.py).",
+ "centro": {
+  "regional": "Antioquia",
+  "centroFormacion": "Comercio",
+  "estrategiaFormativa": "Proyecto Formativo"
+ },
+ "ficha": {
+  "grupo": "9999900",
+  "programa": "Técnico en Asesoría Comercial",
+  "nivel": "Técnico",
+  "modalidad": "Presencial",
+  "fechaFinLectiva": "03/04/2026"
+ },
+ "aprendiz": {
+  "nombre": "Valentina Gómez Ruiz",
+  "tipoDocumento": "Cédula de ciudadanía",
+  "tipoDocumentoCorto": "CC",
+  "documento": "9900000102",
+  "telefono": "300 123 4567",
+  "direccion": "Calle 10 # 20-30, Medellín",
+  "correoPersonal": "valentina.gomez@entrenamiento.invalid",
+  "correoInstitucional": "valentina.gomez@entrenamiento.invalid",
+  "ciudad": "Medellín"
+ },
+ "alternativa": {
+  "tipo": "Contrato de aprendizaje",
+  "tipoSolicitud": "Selección (primera vez)",
+  "fechaSolicitud": "30/03/2026",
+  "registroSofiaPlus": "14/04/2026"
+ },
+ "instructor": {
+  "nombre": "Carlos Andrés Pérez Mejía",
+  "telefono": "300 765 4321",
+  "correo": "carlos.perez@entrenamiento.invalid"
+ },
+ "empresa": {
+  "nombre": "Comercializadora El Ejemplo S.A.S.",
+  "direccion": "Calle 50 # 45-20, Medellín, Antioquia",
+  "nit": "900999997-1",
+  "correo": "talento.humano@entrenamiento.invalid",
+  "telefono": "604 444 0000"
+ },
+ "coformador": {
+  "nombre": "Luisa Fernanda Martínez",
+  "cargo": "Jefe de ventas",
+  "telefono": "300 987 6543",
+  "correo": "luisa.martinez@entrenamiento.invalid"
+ },
+ "etapaProductiva": {
+  "inicio": "06/04/2026",
+  "fin": "03/10/2026",
+  "arlFechaAfiliacion": "06/04/2026",
+  "arlPoliza": "098765432",
+  "arlNivel": "1",
+  "horario": "Diurno, lunes a viernes de 8:00 a. m. a 5:00 p. m."
+ },
+ "momento1": {
+  "fecha": "17/04/2026",
+  "modalidad": "Virtual",
+  "enlace": "https://meet.google.com/abc-defg-hij",
+  "competencias": [
+   "260101047 COMERCIALIZACIÓN DE PRODUCTOS Y SERVICIOS.",
+   "260101033 DETERMINACIÓN DE CLIENTES POTENCIALES"
+  ],
+  "resultados": [
+   "RA1 ESTRUCTURAR PROPUESTA COMERCIAL DEL PRODUCTO Y SERVICIO DE ACUERDO CON EL MERCADO OBJETIVO 3C/144H",
+   "RA2 EFECTUAR LA VENTA CUMPLIENDO CON POLÍTICAS DE LA ORGANIZACIÓN 3C/144H",
+   "RA2 PROSPECTAR CLIENTES POTENCIALES SEGÚN EL PRODUCTO O SERVICIO DE LA ORGANIZACIÓN 3C/144H"
+  ],
+  "actividades": [
+   "Atender clientes en el punto de venta y registrar sus necesidades.",
+   "Elaborar cotizaciones y propuestas comerciales con la lista de precios vigente.",
+   "Hacer seguimiento telefónico a clientes potenciales de la base de datos."
+  ],
+  "evidencias": [
+   "Informe mensual de ventas y cotizaciones elaboradas.",
+   "Base de datos de clientes prospectados con su estado."
+  ],
+  "observaciones": "Plan concertado con la coformadora y el instructor. Se revisará en el Momento 2."
+ },
+ "momento2": {
+  "fecha": "03/07/2026",
+  "modalidad": "Virtual",
+  "enlace": "https://meet.google.com/klm-nopq-rst",
+  "porMejorar": {
+   "Oportunidad y calidad": "Entregar las cotizaciones el mismo día de la solicitud. Compromiso: usar la plantilla de cotización y revisarla con la coformadora antes de enviarla."
+  },
+  "observacionesAprendiz": "He fortalecido la atención al cliente. Me comprometo a mejorar los tiempos de respuesta en las cotizaciones."
+ },
+ "momento3": {
+  "fecha": "22/09/2026",
+  "modalidad": "Presencial",
+  "visitas": "3",
+  "juicio": "Aprobado",
+  "retroCoformador": {
+   "proceso": "Valentina se integró al equipo comercial y cumplió el plan de trabajo.",
+   "desempeno": "Mejoró los tiempos de respuesta en cotizaciones; buena relación con los clientes."
+  },
+  "retroInstructor": {
+   "proceso": "Cumplió los resultados de aprendizaje concertados en el Momento 1.",
+   "desempeno": "Superó el compromiso de mejora del Momento 2."
+  },
+  "retroAprendiz": {
+   "proceso": "La práctica me permitió aplicar lo aprendido en la etapa lectiva.",
+   "desempeno": "Aprendí a planear mi trabajo y a responder a tiempo."
+  }
+ },
+ "bitacoras": [
+  {
+   "numero": 1,
+   "desde": "06/04/2026",
+   "hasta": "06/05/2026",
+   "limite": "06/05/2026",
+   "entrega": "05/05/2026"
+  },
+  {
+   "numero": 2,
+   "desde": "07/05/2026",
+   "hasta": "05/06/2026",
+   "limite": "05/06/2026",
+   "entrega": "04/06/2026"
+  },
+  {
+   "numero": 3,
+   "desde": "06/06/2026",
+   "hasta": "05/07/2026",
+   "limite": "05/07/2026",
+   "entrega": "03/07/2026"
+  },
+  {
+   "numero": 4,
+   "desde": "06/07/2026",
+   "hasta": "04/08/2026",
+   "limite": "04/08/2026",
+   "entrega": "04/08/2026"
+  },
+  {
+   "numero": 5,
+   "desde": "05/08/2026",
+   "hasta": "03/09/2026",
+   "limite": "03/09/2026",
+   "entrega": "02/09/2026"
+  },
+  {
+   "numero": 6,
+   "desde": "04/09/2026",
+   "hasta": "03/10/2026",
+   "limite": "03/10/2026",
+   "entrega": "02/10/2026"
+  }
+ ],
+ "bitacora1": {
+  "actividades": [
+   {
+    "descripcion": "Atención de clientes en el punto de venta y registro de sus necesidades en el formato de la empresa.",
+    "competencia": "260101047 COMERCIALIZACIÓN DE PRODUCTOS Y SERVICIOS.",
+    "inicio": "06/04/2026",
+    "fin": "06/05/2026",
+    "evidencia": "Documento: registro diario de clientes atendidos.",
+    "observacion": ""
+   },
+   {
+    "descripcion": "Elaboración de cotizaciones con la lista de precios vigente.",
+    "competencia": "260101047 COMERCIALIZACIÓN DE PRODUCTOS Y SERVICIOS.",
+    "inicio": "13/04/2026",
+    "fin": "06/05/2026",
+    "evidencia": "Documento: 12 cotizaciones enviadas a clientes.",
+    "observacion": ""
+   },
+   {
+    "descripcion": "Llamadas de seguimiento a clientes potenciales de la base de datos.",
+    "competencia": "260101033 DETERMINACIÓN DE CLIENTES POTENCIALES",
+    "inicio": "20/04/2026",
+    "fin": "06/05/2026",
+    "evidencia": "Documento: base de datos actualizada con 40 contactos.",
+    "observacion": "Se reprogramaron dos días por inventario de la empresa."
+   }
+  ],
+  "arlAfiliado": "SI",
+  "arlNivel": "1",
+  "arlCorresponde": "SI",
+  "epp": "NA"
+ },
+ "certificacion": {
+  "fechaCarta": "02/10/2026",
+  "ciudad": "Medellín"
+ },
+ "formalizacion": {
+  "tipoDocumento": "Contrato de aprendizaje",
+  "fechaFirma": "01/04/2026"
+ },
+ "bitacora2": {
+  "actividades": [
+   {
+    "descripcion": "Exhibición de productos y actualización de precios en el punto de venta.",
+    "competencia": "260101047 COMERCIALIZACIÓN DE PRODUCTOS Y SERVICIOS.",
+    "inicio": "07/05/2026",
+    "fin": "05/06/2026",
+    "evidencia": "Documento: registro fotográfico de la exhibición y lista de precios actualizada.",
+    "observacion": ""
+   },
+   {
+    "descripcion": "Prospección de clientes empresariales por correo y teléfono.",
+    "competencia": "260101033 DETERMINACIÓN DE CLIENTES POTENCIALES",
+    "inicio": "12/05/2026",
+    "fin": "05/06/2026",
+    "evidencia": "Documento: 25 clientes empresariales contactados con su respuesta.",
+    "observacion": ""
+   },
+   {
+    "descripcion": "Registro de pedidos en el sistema de la empresa.",
+    "competencia": "260101047 COMERCIALIZACIÓN DE PRODUCTOS Y SERVICIOS.",
+    "inicio": "18/05/2026",
+    "fin": "05/06/2026",
+    "evidencia": "Documento: reporte de pedidos registrados en el mes.",
+    "observacion": ""
+   }
+  ],
+  "arlAfiliado": "SI",
+  "arlNivel": "1",
+  "arlCorresponde": "SI",
+  "epp": "NA"
+ },
+ "bitacora3": {
+  "actividades": [
+   {
+    "descripcion": "Presentación de propuestas comerciales a clientes empresariales.",
+    "competencia": "260101047 COMERCIALIZACIÓN DE PRODUCTOS Y SERVICIOS.",
+    "inicio": "06/06/2026",
+    "fin": "05/07/2026",
+    "evidencia": "Documento: 6 propuestas comerciales presentadas.",
+    "observacion": ""
+   },
+   {
+    "descripcion": "Clasificación de los clientes potenciales por segmento y prioridad.",
+    "competencia": "260101033 DETERMINACIÓN DE CLIENTES POTENCIALES",
+    "inicio": "10/06/2026",
+    "fin": "05/07/2026",
+    "evidencia": "Documento: base de datos segmentada.",
+    "observacion": ""
+   },
+   {
+    "descripcion": "Seguimiento posventa a los clientes atendidos.",
+    "competencia": "260101047 COMERCIALIZACIÓN DE PRODUCTOS Y SERVICIOS.",
+    "inicio": "16/06/2026",
+    "fin": "05/07/2026",
+    "evidencia": "Documento: encuesta de satisfacción aplicada a 15 clientes.",
+    "observacion": "Se acordó con la coformadora medir la satisfacción cada mes."
+   }
+  ],
+  "arlAfiliado": "SI",
+  "arlNivel": "1",
+  "arlCorresponde": "SI",
+  "epp": "NA"
+ },
+ "bitacora4": {
+  "actividades": [
+   {
+    "descripcion": "Envío de cotizaciones el mismo día de la solicitud, compromiso del Momento 2.",
+    "competencia": "260101047 COMERCIALIZACIÓN DE PRODUCTOS Y SERVICIOS.",
+    "inicio": "06/07/2026",
+    "fin": "04/08/2026",
+    "evidencia": "Documento: 18 cotizaciones con fecha de solicitud y de envío.",
+    "observacion": ""
+   },
+   {
+    "descripcion": "Participación en la feria comercial del sector.",
+    "competencia": "260101033 DETERMINACIÓN DE CLIENTES POTENCIALES",
+    "inicio": "15/07/2026",
+    "fin": "17/07/2026",
+    "evidencia": "Documento: 30 contactos nuevos registrados en la feria.",
+    "observacion": ""
+   },
+   {
+    "descripcion": "Actualización de la base de datos de clientes con los contactos de la feria.",
+    "competencia": "260101033 DETERMINACIÓN DE CLIENTES POTENCIALES",
+    "inicio": "20/07/2026",
+    "fin": "04/08/2026",
+    "evidencia": "Documento: base de datos actualizada.",
+    "observacion": ""
+   }
+  ],
+  "arlAfiliado": "SI",
+  "arlNivel": "1",
+  "arlCorresponde": "SI",
+  "epp": "NA"
+ },
+ "bitacora5": {
+  "actividades": [
+   {
+    "descripcion": "Cierre de ventas con clientes nuevos de la feria.",
+    "competencia": "260101047 COMERCIALIZACIÓN DE PRODUCTOS Y SERVICIOS.",
+    "inicio": "05/08/2026",
+    "fin": "03/09/2026",
+    "evidencia": "Documento: 5 ventas cerradas con su factura.",
+    "observacion": ""
+   },
+   {
+    "descripcion": "Elaboración del informe mensual de ventas.",
+    "competencia": "260101047 COMERCIALIZACIÓN DE PRODUCTOS Y SERVICIOS.",
+    "inicio": "25/08/2026",
+    "fin": "03/09/2026",
+    "evidencia": "Documento: informe de ventas de agosto.",
+    "observacion": ""
+   },
+   {
+    "descripcion": "Llamadas de reactivación a clientes inactivos.",
+    "competencia": "260101033 DETERMINACIÓN DE CLIENTES POTENCIALES",
+    "inicio": "10/08/2026",
+    "fin": "03/09/2026",
+    "evidencia": "Documento: 20 clientes inactivos contactados.",
+    "observacion": ""
+   }
+  ],
+  "arlAfiliado": "SI",
+  "arlNivel": "1",
+  "arlCorresponde": "SI",
+  "epp": "NA"
+ },
+ "bitacora6": {
+  "actividades": [
+   {
+    "descripcion": "Atención de clientes en la temporada de alta demanda.",
+    "competencia": "260101047 COMERCIALIZACIÓN DE PRODUCTOS Y SERVICIOS.",
+    "inicio": "04/09/2026",
+    "fin": "03/10/2026",
+    "evidencia": "Documento: registro diario de clientes atendidos.",
+    "observacion": ""
+   },
+   {
+    "descripcion": "Entrega del informe final de clientes prospectados.",
+    "competencia": "260101033 DETERMINACIÓN DE CLIENTES POTENCIALES",
+    "inicio": "21/09/2026",
+    "fin": "30/09/2026",
+    "evidencia": "Documento: informe final con 120 clientes prospectados.",
+    "observacion": ""
+   },
+   {
+    "descripcion": "Empalme de la cartera de clientes con el equipo comercial.",
+    "competencia": "260101047 COMERCIALIZACIÓN DE PRODUCTOS Y SERVICIOS.",
+    "inicio": "28/09/2026",
+    "fin": "03/10/2026",
+    "evidencia": "Documento: acta de empalme firmada por la coformadora.",
+    "observacion": ""
+   }
+  ],
+  "arlAfiliado": "SI",
+  "arlNivel": "1",
+  "arlCorresponde": "SI",
+  "epp": "NA"
+ }
+}

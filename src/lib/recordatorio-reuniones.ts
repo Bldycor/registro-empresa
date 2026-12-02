@@ -9,6 +9,7 @@ import {
   tituloReunion,
   type TipoReunion,
 } from "@/lib/reuniones";
+import { USUARIO_REAL } from "@/lib/entrenamiento";
 
 // Recordatorio antes de cada reunión (requisito §3.2). Lo envía la misma tarea diaria de los
 // avisos de plazo (8 a. m. de Colombia):
@@ -55,7 +56,7 @@ export async function recordatoriosPendientes(ahora: Date): Promise<Recordatorio
   const hoy = fechaEnColombia(ahora);
   const fechas = [hoy, diaSiguiente(hoy)].map((f) => new Date(`${f}T00:00:00.000Z`));
   // Un proceso cerrado ya no tiene reuniones que recordar.
-  const procesoAbierto = { estado: { notIn: ["CERTIFICADO" as const, "DESERTADO" as const] } };
+  const procesoAbierto = { estado: { notIn: ["CERTIFICADO" as const, "DESERTADO" as const] }, ...USUARIO_REAL };
 
   const [concertaciones, evaluaciones] = await Promise.all([
     prisma.concertacionFuncion.findMany({

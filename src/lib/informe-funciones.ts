@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { claveCompetencia, claveResultado } from "@/lib/competencias-duplicados";
+import { FICHA_REAL, USUARIO_REAL } from "@/lib/entrenamiento";
 
 // Informe de funciones en la empresa (4 oct 2026, para Coordinación y Administrador).
 //
@@ -183,7 +184,7 @@ export async function construirInformeFunciones(f: FiltrosFunciones) {
 
   const [aprendices, fichasTodas] = await Promise.all([
     prisma.user.findMany({
-      where: { role: "APRENDIZ", ficha: { is: whereFicha } },
+      where: { role: "APRENDIZ", ...USUARIO_REAL, ficha: { is: whereFicha } },
       select: {
         id: true,
         nombres: true,
@@ -196,7 +197,7 @@ export async function construirInformeFunciones(f: FiltrosFunciones) {
         },
       },
     }),
-    prisma.ficha.findMany({ select: { codigo: true, programa: true }, orderBy: { codigo: "asc" } }),
+    prisma.ficha.findMany({ where: FICHA_REAL, select: { codigo: true, programa: true }, orderBy: { codigo: "asc" } }),
   ]);
 
   const programas = [...new Set(aprendices.map((a) => a.ficha?.programa).filter((p): p is string => !!p))];

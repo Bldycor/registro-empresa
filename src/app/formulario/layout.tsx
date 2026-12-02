@@ -12,6 +12,7 @@ import { bienvenidaRol } from "@/lib/ayuda";
 import { calcularSeguimiento } from "@/lib/seguimiento-evidencias";
 import { pendientesMenu } from "@/lib/pendientes-menu";
 import { getSessionUser } from "@/lib/auth-guards";
+import { AvisoEntrenamiento } from "@/components/aviso-entrenamiento";
 
 export default async function FormularioLayout({
   children,
@@ -37,6 +38,7 @@ export default async function FormularioLayout({
     where: { id: session.user.id },
     select: {
       role: true,
+      cedula: true,
       nombres: true,
       apellidos: true,
       companyProfile: { select: { id: true } },
@@ -149,6 +151,7 @@ export default async function FormularioLayout({
           <RastroNavegacion />
         </Suspense>
         {header}
+        <AvisoEntrenamiento cedula={user.cedula} />
         {profile && <EvidenciaEPNav alertas={alertas} />}
         <main className="flex min-w-0 flex-1 flex-col">{children}</main>
       </div>
@@ -164,6 +167,7 @@ export default async function FormularioLayout({
           <RastroNavegacion />
         </Suspense>
       {header}
+      <AvisoEntrenamiento cedula={user.cedula} />
       <div className="flex flex-1 flex-col sm:flex-row">
         <PanelSidebar role={user.role} pendientes={pendientes} />
         <main className="flex min-w-0 flex-1 flex-col">{children}</main>

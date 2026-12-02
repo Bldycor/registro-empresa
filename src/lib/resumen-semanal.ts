@@ -2,16 +2,17 @@ import { prisma } from "@/lib/prisma";
 import { SIN_FILTROS, construirReporte } from "@/lib/reportes";
 import { diasHabilesEntre } from "@/lib/plazos-institucionales";
 import type { DatosResumenSemanal } from "@/lib/resumen-semanal-correo";
+import { USUARIO_REAL } from "@/lib/entrenamiento";
 
 // Los números del resumen semanal de Coordinación. Salen de las mismas condiciones que las
 // bandejas (src/lib/pendientes-menu.ts) y del mismo reporte de Cumplimiento (aprendices en
 // riesgo), para que el correo y la pantalla nunca digan cosas distintas.
 export async function datosResumenSemanal(hoy: Date): Promise<DatosResumenSemanal> {
   const [alternativas, interrupciones, aplazamientos, planesPorAutorizar, reporte] = await Promise.all([
-    prisma.seleccionAlternativaEP.findMany({ where: { estado: "PENDIENTE" }, select: { createdAt: true } }),
-    prisma.interrupcionEtapaProductiva.count({ where: { estado: "PENDIENTE" } }),
-    prisma.aplazamientoEtapaProductiva.count({ where: { estado: "PENDIENTE" } }),
-    prisma.planMejoramiento.count({ where: { estado: "POR_AUTORIZAR" } }),
+    prisma.seleccionAlternativaEP.findMany({ where: { estado: "PENDIENTE", user: USUARIO_REAL }, select: { createdAt: true } }),
+    prisma.interrupcionEtapaProductiva.count({ where: { estado: "PENDIENTE", user: USUARIO_REAL } }),
+    prisma.aplazamientoEtapaProductiva.count({ where: { estado: "PENDIENTE", user: USUARIO_REAL } }),
+    prisma.planMejoramiento.count({ where: { estado: "POR_AUTORIZAR", user: USUARIO_REAL } }),
     construirReporte(SIN_FILTROS),
   ]);
   return {
