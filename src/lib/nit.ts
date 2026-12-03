@@ -49,3 +49,29 @@ export function validarNit(texto: string): NitValidado {
   }
   return { ok: true, nit: `${base}-${dvCorrecto}`, base, dv: dvCorrecto };
 }
+
+// Lo que pudo querer decir quien escribió el NIT (3 dic 2026, para el aprendiz): con guion, solo
+// hay una lectura y se valida el DV. Sin guion, hay dos: que el último número sea el DV
+// («8110456076» = 811045607-6) o que lo haya omitido («811045607»); SEPA calcula el DV y busca las
+// dos. El orden decide cuál gana si las dos existen: con 9 dígitos o menos, primero el número
+// completo sin DV (casi todas las empresas tienen NIT de 9 dígitos y la lista de reguladas los trae
+// así); con 10 o más, primero el último número como DV. Con guion no hay duda.
+export type NitCandidato = { nit: string; base: string; dv: number };
+
+export function candidatosNit(texto: string): { ok: true; candidatos: NitCandidato[] } | { ok: false; error: string } {
+  const limpio = (texto ?? "").replace(/[.\s]/g, "").trim();
+  if (!limpio) return { ok: false, error: "Escribe el NIT de la empresa." };
+  if (limpio.includes("-")) {
+    const v = validarNit(limpio);
+    return v.ok ? { ok: true, candidatos: [{ nit: v.nit, base: v.base, dv: v.dv }] } : v;
+  }
+  if (!/^\d{6,15}$/.test(limpio)) {
+    return { ok: false, error: "El NIT son solo números (ej.: 811045607 o 811045607-6)." };
+  }
+  const conDv = validarNit(limpio);
+  const leidoConDv: NitCandidato[] = conDv.ok ? [{ nit: conDv.nit, base: conDv.base, dv: conDv.dv }] : [];
+  const dv = digitoVerificacion(limpio);
+  const leidoSinDv: NitCandidato[] = [{ nit: `${limpio}-${dv}`, base: limpio, dv }];
+  const candidatos = limpio.length <= 9 ? [...leidoSinDv, ...leidoConDv] : [...leidoConDv, ...leidoSinDv];
+  return { ok: true, candidatos };
+}

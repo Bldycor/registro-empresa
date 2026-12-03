@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ProfileSchema, type ProfileInput } from "@/lib/validations";
+import { SelectorMunicipio } from "@/components/selector-municipio";
 
 export function CompanyProfileForm({
   mode,
@@ -31,14 +32,24 @@ export function CompanyProfileForm({
     defaultValues,
   });
 
-  // La empresa se elige por NIT del catálogo que administra el ADMIN: nombre y dirección salen de
-  // ahí. Si el NIT no está registrado, no se puede guardar hasta que lo registren (decisión de
-  // Coordinación, 2 oct 2026).
+  // La empresa se busca por el NIT, con o sin dígito de verificación (3 dic 2026): en el catálogo
+  // de SEPA, en la lista de empresas reguladas y en el RUES. Si está en el catálogo se elige; si
+  // está en la lista o en el RUES, el aprendiz solo escribe la dirección de su sede y la registra
+  // («por verificar» para Coordinación); si no está en ninguna parte, al guardar se le avisa a
+  // Coordinación para que la registre.
+  type Coformador = { nombre: string; cargo: string; correo: string; celular: string; sucursalId: string | null };
   type Busqueda =
     | { estado: "vacio" }
     | { estado: "buscando" }
     | { estado: "invalido"; error: string }
-    | { estado: "no-registrada"; nit: string }
+    | { estado: "no-hallada"; nit: string; ruesNoResponde: boolean }
+    | {
+        estado: "oficial";
+        nit: string;
+        razonSocial: string;
+        fuente: "REGULADAS" | "RUES";
+        estadoMatricula: string | null;
+      }
     | {
         estado: "encontrada";
         nit: string;
@@ -47,9 +58,24 @@ export function CompanyProfileForm({
         departamento: string | null;
         municipio: string | null;
         sucursales: { id: string; nombre: string; direccion: string; departamento: string; municipio: string }[];
+        coformadores: Coformador[];
       };
   const [busqueda, setBusqueda] = useState<Busqueda>({ estado: "vacio" });
+  const departamentoSede = watch("departamentoSede") ?? "";
+  const municipioSede = watch("municipioSede") ?? "";
+  const correoCoformador = watch("correoCoformador") ?? "";
+
+  function elegirCoformador(c: Coformador) {
+    const opciones = { shouldValidate: true, shouldDirty: true };
+    setValue("nombreCoformador", c.nombre, opciones);
+    setValue("cargoCoformador", c.cargo, opciones);
+    setValue("correoCoformador", c.correo, opciones);
+    setValue("celularCoformador", c.celular, opciones);
+  }
   const nitEscrito = watch("nitEmpresa") ?? "";
+  // Sin guion, el NIT admite dos lecturas (con o sin el DV al final) y SEPA elige una: si la empresa
+  // que aparece no es la suya, el aprendiz lo escribe con guion y ya no hay duda.
+  const sinGuion = !nitEscrito.includes("-");
   const sedeElegida = watch("sucursalId") ?? "";
 
   useEffect(() => {
@@ -65,9 +91,10 @@ export function CompanyProfileForm({
         .then((res) => res.json())
         .then((d) => {
           if (!d.valido) setBusqueda({ estado: "invalido", error: d.error });
-          else if (!d.empresa) setBusqueda({ estado: "no-registrada", nit: d.nit });
+          else if (!d.empresa && d.oficial) setBusqueda({ estado: "oficial", nit: d.nit, ...d.oficial });
+          else if (!d.empresa) setBusqueda({ estado: "no-hallada", nit: d.nit, ruesNoResponde: Boolean(d.ruesNoResponde) });
           else {
-            setBusqueda({ estado: "encontrada", ...d.empresa });
+            setBusqueda({ estado: "encontrada", ...d.empresa, nit: d.nit, coformadores: d.coformadores ?? [] });
             // Si la sede elegida no es de esta empresa (cambió el NIT), vuelve a la principal.
             const sedes: { id: string }[] = d.empresa.sucursales ?? [];
             const actual = (getValues("sucursalId") ?? "").trim();
@@ -200,27 +227,71 @@ export function CompanyProfileForm({
               <input
                 {...register("nitEmpresa")}
                 className={inputClass}
-                placeholder="Ejemplo: 811045607-6"
+                placeholder="Ejemplo: 811045607"
                 inputMode="numeric"
                 autoComplete="off"
               />
               <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-                Con el dígito de verificación al final. El nombre y la dirección de la empresa se
-                toman del registro oficial de SEPA.
+                Con o sin el dígito de verificación. SEPA busca tu empresa en su registro, en la lista
+                de empresas del SENA y en el RUES, y toma de allí el nombre oficial.
               </p>
             </Field>
 
             {busqueda.estado === "buscando" && (
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">Buscando la empresa…</p>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">Buscando la empresa en SEPA, en la lista de empresas y en el RUES…</p>
             )}
             {busqueda.estado === "invalido" && (
               <p className="text-sm text-red-600">{busqueda.error}</p>
             )}
-            {busqueda.estado === "no-registrada" && (
-              <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-900/20 dark:text-amber-400">
-                La empresa con NIT <strong>{busqueda.nit}</strong> todavía no está registrada en
-                SEPA. Pídele a Coordinación o al administrador que la registre; cuando lo haga, podrás guardar.
-              </p>
+            {busqueda.estado === "no-hallada" && (
+              <div className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-900/20 dark:text-amber-300">
+                {busqueda.ruesNoResponde ? (
+                  <p>
+                    No encontramos el NIT <strong>{busqueda.nit}</strong> en SEPA ni en la lista de empresas, y el
+                    RUES no respondió. Espera unos minutos y vuelve a escribirlo.
+                  </p>
+                ) : (
+                  <p>
+                    No encontramos el NIT <strong>{busqueda.nit}</strong> en SEPA, en la lista de empresas ni en el
+                    RUES. Revisa el número con tu empresa. Si está bien, completa los datos de tu coformador y
+                    pulsa «Guardar»: le avisaremos a Coordinación para que registre la empresa, y cuando lo haga
+                    vuelves a guardar.
+                  </p>
+                )}
+              </div>
+            )}
+            {busqueda.estado === "oficial" && (
+              <div className="flex flex-col gap-4 rounded-md border border-emerald-200 bg-emerald-50/60 p-3 dark:border-emerald-900 dark:bg-emerald-950/30">
+                <div className="text-sm text-zinc-800 dark:text-zinc-200">
+                  <p className="text-[11px] uppercase tracking-wide text-emerald-800 dark:text-emerald-300">
+                    Encontrada en {busqueda.fuente === "REGULADAS" ? "la lista de empresas del SENA" : "el RUES"} · NIT {busqueda.nit}
+                  </p>
+                  <p className="mt-0.5 font-semibold">{busqueda.razonSocial}</p>
+                  {busqueda.estadoMatricula && busqueda.estadoMatricula !== "ACTIVA" && (
+                    <p className="mt-1 text-xs text-amber-800 dark:text-amber-300">
+                      En el RUES la matrícula figura como «{busqueda.estadoMatricula}». Confírmalo con tu empresa.
+                    </p>
+                  )}
+                  <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
+                    Si es tu empresa, escribe la dirección de la sede donde haces la práctica. Al guardar, la
+                    empresa queda registrada en SEPA y Coordinación la revisa.
+                  </p>
+                  {sinGuion && <OtraEmpresa />}
+                </div>
+                <Field label="Dirección de la sede" error={errors.direccionSede?.message}>
+                  <input {...register("direccionSede")} className={inputClass} placeholder="Ejemplo: Calle 50 # 45-20" />
+                </Field>
+                <SelectorMunicipio
+                  departamento={departamentoSede}
+                  ciudad={municipioSede}
+                  onChange={(v) => {
+                    setValue("departamentoSede", v.departamento, { shouldDirty: true });
+                    setValue("municipioSede", v.ciudad, { shouldDirty: true });
+                  }}
+                  errores={{ departamento: errors.departamentoSede?.message, ciudad: errors.municipioSede?.message }}
+                  claseCampo={inputClass}
+                />
+              </div>
             )}
             {busqueda.estado === "encontrada" && (() => {
               // Un NIT puede tener varias sedes (9 oct 2026): la dirección es la de la sede elegida.
@@ -246,6 +317,7 @@ export function CompanyProfileForm({
                       </p>
                     </Field>
                   )}
+                  {sinGuion && <OtraEmpresa />}
                   <dl className="grid grid-cols-1 gap-3 rounded-md border border-zinc-200 p-3 dark:border-zinc-800 sm:grid-cols-2">
                     <div>
                       <dt className="text-[11px] uppercase tracking-wide text-zinc-400 dark:text-zinc-500">Empresa</dt>
@@ -280,6 +352,41 @@ export function CompanyProfileForm({
               coformador» en Novedades para que tu instructor quede enterado.
             </p>
 
+            {busqueda.estado === "encontrada" && (() => {
+              // Coformadores que ya registraron otros aprendices en esta misma sede (3 dic 2026).
+              const deLaSede = busqueda.coformadores.filter((c) => (c.sucursalId ?? "") === sedeElegida);
+              if (deLaSede.length === 0) return null;
+              return (
+                <div className="flex flex-col gap-2 rounded-md border border-zinc-200 p-3 dark:border-zinc-800">
+                  <p className="text-sm text-zinc-700 dark:text-zinc-300">
+                    ¿Tu coformador es uno de estos? Ya lo registraron otros aprendices de esta sede. Elígelo y
+                    revisa sus datos; si es otra persona, escríbela abajo.
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {deLaSede.map((c) => {
+                      const elegido = correoCoformador.trim().toLowerCase() === c.correo.toLowerCase();
+                      return (
+                        <button
+                          key={`${c.correo}|${c.sucursalId ?? ""}`}
+                          type="button"
+                          onClick={() => elegirCoformador(c)}
+                          aria-pressed={elegido}
+                          className={`rounded-full border px-3 py-1 text-left text-sm ${
+                            elegido
+                              ? "border-sena bg-sena text-white"
+                              : "border-zinc-300 text-zinc-800 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                          }`}
+                        >
+                          {c.nombre}
+                          {c.cargo ? <span className={elegido ? "text-white/80" : "text-zinc-500 dark:text-zinc-400"}> · {c.cargo}</span> : null}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()}
+
             <Field label="Nombre del coformador" error={errors.nombreCoformador?.message}>
               <input {...register("nombreCoformador")} className={inputClass} />
             </Field>
@@ -309,7 +416,7 @@ export function CompanyProfileForm({
 
           <button
             type="submit"
-            disabled={isSubmitting || busqueda.estado !== "encontrada"}
+            disabled={isSubmitting || !["encontrada", "oficial", "no-hallada"].includes(busqueda.estado)}
             className="mt-2 rounded-md bg-sena px-4 py-2 text-sm font-medium text-white hover:bg-sena-oscuro disabled:opacity-50 dark:bg-sena dark:text-white dark:hover:bg-sena-oscuro"
           >
             {isSubmitting
@@ -320,6 +427,14 @@ export function CompanyProfileForm({
           </button>
         </form>
     </div>
+  );
+}
+
+function OtraEmpresa() {
+  return (
+    <p className="text-xs text-zinc-500 dark:text-zinc-400">
+      ¿No es tu empresa? Escribe el NIT con guion y dígito de verificación, por ejemplo 811045607-6.
+    </p>
   );
 }
 

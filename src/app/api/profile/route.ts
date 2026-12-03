@@ -2,7 +2,9 @@ import { requireApiUser } from "@/lib/auth-guards";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { ProfileSchema } from "@/lib/validations";
-import { validarNit } from "@/lib/nit";
+import { validarEmpresa } from "@/lib/empresas";
+import { buscarEmpresaPorNit } from "@/lib/empresas-reguladas";
+import { Prisma } from "@/generated/prisma/client";
 
 export async function GET() {
   const { user: sesion, response } = await requireApiUser(["APRENDIZ"]);
@@ -38,23 +40,75 @@ export async function POST(request: Request) {
     );
   }
 
-  // La empresa se toma del catálogo por su NIT; lo que el navegador mande como nombre o dirección
-  // se ignora. Si el NIT no está registrado, no se guarda: el administrador o Coordinación tiene que registrar la
-  // empresa primero (decisión de Coordinación, 2 oct 2026).
-  const nit = validarNit(parsed.data.nitEmpresa);
-  if (!nit.ok) {
-    return NextResponse.json({ error: { nitEmpresa: [nit.error] } }, { status: 400 });
+  // La empresa se toma por su NIT (con o sin dígito de verificación); lo que el navegador mande
+  // como nombre se ignora. Tres caminos (3 dic 2026, src/lib/empresas-reguladas.ts):
+  //   - Está en el catálogo: se enlaza, como siempre.
+  //   - Está en la lista de reguladas o en el RUES: el aprendiz la registra con esa razón social
+  //     y la dirección de su sede, y queda «por verificar» para Coordinación.
+  //   - No está en ninguna parte: no se guarda, y el NIT llega a la bandeja de Coordinación.
+  const hallada = await buscarEmpresaPorNit(parsed.data.nitEmpresa);
+  if (!hallada.valido) {
+    return NextResponse.json({ error: { nitEmpresa: [hallada.error] } }, { status: 400 });
   }
-  const empresa = await prisma.empresa.findUnique({
-    where: { nit: nit.nit },
-    select: { id: true, nit: true, nombre: true, direccion: true, sucursales: { select: { id: true, direccion: true } } },
-  });
+
+  let empresa = hallada.empresa;
+  if (!empresa && hallada.oficial) {
+    const validada = validarEmpresa({
+      nit: hallada.nit,
+      nombre: hallada.oficial.razonSocial,
+      direccion: parsed.data.direccionSede,
+      departamento: parsed.data.departamentoSede,
+      municipio: parsed.data.municipioSede,
+    });
+    if (!validada.ok) {
+      const e = validada.errores;
+      return NextResponse.json(
+        {
+          error: {
+            ...(e.direccion ? { direccionSede: ["Escribe la dirección de la sede donde haces la práctica."] } : {}),
+            ...(e.departamento ? { departamentoSede: ["Elige el departamento de la sede."] } : {}),
+            ...(e.municipio ? { municipioSede: ["Elige el municipio de la sede."] } : {}),
+            ...(e.nit || e.nombre ? { nitEmpresa: [e.nit ?? e.nombre] } : {}),
+          },
+        },
+        { status: 400 },
+      );
+    }
+    try {
+      await prisma.empresa.create({
+        data: {
+          ...validada.empresa,
+          verificada: false,
+          fuenteNombre: hallada.oficial.fuente,
+          creadoPorId: sesion.id,
+        },
+      });
+    } catch (error) {
+      // Otro aprendiz la registró al mismo tiempo: se usa esa.
+      if (!(error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002")) throw error;
+    }
+    empresa = await prisma.empresa.findUnique({
+      where: { nit: validada.empresa.nit },
+      select: {
+        id: true, nit: true, nombre: true, direccion: true, departamento: true, municipio: true, verificada: true,
+        sucursales: { select: { id: true, nombre: true, direccion: true, departamento: true, municipio: true } },
+      },
+    });
+  }
+
   if (!empresa) {
+    await prisma.solicitudEmpresa.upsert({
+      where: { nit_aprendizId: { nit: hallada.nit, aprendizId: sesion.id } },
+      update: {},
+      create: { nit: hallada.nit, aprendizId: sesion.id },
+    });
     return NextResponse.json(
       {
         error: {
           nitEmpresa: [
-            `La empresa con NIT ${nit.nit} todavía no está registrada en SEPA. Pídele a Coordinación o al administrador que la registre; cuando lo haga, vuelve a guardar.`,
+            hallada.ruesNoResponde
+              ? `No encontramos el NIT ${hallada.nit} en SEPA ni en la lista de empresas, y el RUES no respondió. Vuelve a intentarlo en unos minutos. Ya le avisamos a Coordinación.`
+              : `No encontramos el NIT ${hallada.nit} en SEPA, en la lista de empresas ni en el RUES. Revisa el número. Si está bien, ya le avisamos a Coordinación para que registre la empresa; cuando lo haga, vuelve a guardar.`,
           ],
         },
       },

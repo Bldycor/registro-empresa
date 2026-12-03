@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { USUARIO_REAL } from "@/lib/entrenamiento";
 
 // Contadores del menú lateral (4 oct 2026): cuánto espera una acción en cada bandeja, para que el
 // instructor y Coordinación vean de un vistazo dónde tienen trabajo. Son las mismas condiciones
@@ -36,13 +37,21 @@ export async function pendientesMenu(userId: string, role: string): Promise<Pend
   }
 
   if (role === "COORDINADOR" || role === "ADMIN") {
-    const [alternativas, interrupciones, aplazamientos, planes] = await Promise.all([
+    const [alternativas, interrupciones, aplazamientos, planes, empresasPorVerificar, solicitudes] = await Promise.all([
       prisma.seleccionAlternativaEP.count({ where: { estado: "PENDIENTE" } }),
       prisma.interrupcionEtapaProductiva.count({ where: { estado: "PENDIENTE" } }),
       prisma.aplazamientoEtapaProductiva.count({ where: { estado: "PENDIENTE" } }),
       prisma.planMejoramiento.count({ where: { estado: "POR_AUTORIZAR" } }),
+      // Empresas: las que registró un aprendiz y los NIT que pidió y nadie ha registrado (3 dic 2026).
+      prisma.empresa.count({ where: { verificada: false } }),
+      prisma.solicitudEmpresa.findMany({ where: { aprendiz: USUARIO_REAL }, select: { nit: true }, distinct: ["nit"] }),
     ]);
+    const nitsPedidos = solicitudes.map((s) => s.nit);
+    const yaRegistrados = nitsPedidos.length
+      ? await prisma.empresa.count({ where: { nit: { in: nitsPedidos } } })
+      : 0;
     return {
+      "/formulario/admin/empresas": empresasPorVerificar + nitsPedidos.length - yaRegistrados,
       "/formulario/coordinador/alternativas": alternativas,
       "/formulario/coordinador/interrupciones": interrupciones,
       "/formulario/coordinador/aplazamientos": aplazamientos,

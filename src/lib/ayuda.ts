@@ -54,7 +54,7 @@ const APRENDIZ: GuiaRol = {
         },
         {
           opcion: "Mi perfil",
-          que: "Actualizas tus datos personales, eliges tu empresa por su NIT —el nombre y la dirección salen del registro oficial de SEPA— y registras el contacto de tu coformador. Si tu empresa todavía no está registrada, pídele al administrador que la registre.",
+          que: "Actualizas tus datos personales, escribes el NIT de tu empresa, con o sin dígito de verificación, y SEPA la busca en su registro, en la lista de empresas del SENA y en el RUES. Si ya está en SEPA, la eliges; si aparece en la lista o en el RUES, solo escribes la dirección de tu sede y queda registrada (Coordinación la revisa). Si no aparece en ninguna parte, al guardar le avisamos a Coordinación para que la registre. Tu coformador lo escribes tú, o lo eliges con un clic si otro aprendiz de tu sede ya lo registró.",
         },
       ],
     },
@@ -312,7 +312,7 @@ const OPCION_CLAVES: OpcionAyuda = {
 
 const OPCION_EMPRESAS: OpcionAyuda = {
   opcion: "Empresas",
-  que: "El registro oficial de las empresas donde los aprendices hacen la práctica. Lo crean y lo corrigen el administrador y Coordinación; el aprendiz no puede registrar empresas. Cada empresa se identifica por su NIT —con el dígito de verificación comprobado—, toma la razón social del RUES de las Cámaras de Comercio, y su departamento y municipio se eligen de la lista oficial del DANE. Puedes registrarlas una por una o importarlas en bloque desde una hoja de cálculo, revisando antes fila por fila, y enlazar las que los aprendices habían escrito a mano. El aprendiz elige su empresa por el NIT; si no está registrada, no puede completar su perfil hasta que la registres. Varios aprendices pueden estar en la misma empresa, y una empresa puede tener varias sedes con el mismo NIT: en «Sedes» agregas sus sucursales (nombre, dirección y ubicación) y cada aprendiz elige la suya. Una sede con aprendices no se puede quitar.",
+  que: "El registro oficial de las empresas donde los aprendices hacen la práctica. Lo crean y lo corrigen el administrador y Coordinación, y también el aprendiz cuando el NIT está en la lista de empresas reguladas o en el RUES: esas quedan arriba, «Por verificar», para que las confirmes o las corrijas con «Editar». Los NIT que un aprendiz escribió y no aparecen en ninguna parte llegan a «NIT sin registrar». La lista de empresas reguladas la subes en Excel (NIT, Razón social y Regional) y reemplaza la anterior. Cada empresa se identifica por su NIT —con el dígito de verificación comprobado—, toma la razón social del RUES de las Cámaras de Comercio, y su departamento y municipio se eligen de la lista oficial del DANE. Puedes registrarlas una por una o importarlas en bloque desde una hoja de cálculo, revisando antes fila por fila, y enlazar las que los aprendices habían escrito a mano. Varios aprendices pueden estar en la misma empresa, y una empresa puede tener varias sedes con el mismo NIT: en «Sedes» agregas sus sucursales (nombre, dirección y ubicación) y cada aprendiz elige la suya. Una sede con aprendices no se puede quitar.",
 };
 
 export function guiaDelRol(role: string): GuiaRol {

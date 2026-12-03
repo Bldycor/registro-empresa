@@ -650,6 +650,11 @@ export const ProfileSchema = z.object({
   direccionEmpresa: z.string().trim().optional(),
   // Sede donde hace la práctica: una sucursal del mismo NIT, o vacío para la sede principal.
   sucursalId: z.string().trim().optional(),
+  // Dirección de su sede, solo cuando la empresa no está en SEPA pero sí en la lista de reguladas o
+  // en el RUES y el aprendiz la registra (3 dic 2026). Las valida el servidor (validarEmpresa).
+  direccionSede: z.string().trim().optional(),
+  departamentoSede: z.string().trim().optional(),
+  municipioSede: z.string().trim().optional(),
   nombreCoformador: z.string().trim().min(2, "Ingresa el nombre del coformador."),
   cargoCoformador: z.string().trim().min(2, "Ingresa el cargo del coformador."),
   correoCoformador: z.string().trim().email("Ingresa un correo válido del coformador."),

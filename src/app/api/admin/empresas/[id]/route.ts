@@ -25,7 +25,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   }
   const datos = validada.empresa;
 
-  const actual = await prisma.empresa.findUnique({ where: { id }, select: { id: true } });
+  const actual = await prisma.empresa.findUnique({ where: { id }, select: { id: true, verificada: true } });
   if (!actual) {
     return NextResponse.json({ error: "Empresa no encontrada." }, { status: 404 });
   }
@@ -41,7 +41,12 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
   const empresa = await prisma.empresa.update({
     where: { id },
-    data: { ...datos, actualizadoPorId: user.id },
+    // Editarla es revisarla: si la había registrado un aprendiz, queda verificada (3 dic 2026).
+    data: {
+      ...datos,
+      actualizadoPorId: user.id,
+      ...(actual.verificada ? {} : { verificada: true, verificadaEn: new Date(), verificadaPorId: user.id }),
+    },
     select: { id: true, nit: true, nombre: true, direccion: true, departamento: true, municipio: true },
   });
 

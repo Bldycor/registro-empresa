@@ -459,6 +459,9 @@ model User {
 
   @@index([fichaId])
   @@index([role])
+
+  // NIT de empresas que pidió registrar (3 dic 2026).
+  solicitudesEmpresa SolicitudEmpresa[] @relation("SolicitudesEmpresa")
 }
 
 // Ficha SENA. La precarga el coordinador académico (carga masiva por código) antes de que los
@@ -1235,8 +1238,45 @@ model Empresa {
   perfiles    CompanyProfile[]
   sucursales  SucursalEmpresa[]
 
+  // Registro por el aprendiz (3 dic 2026, decisión del usuario): si el NIT está en la lista de
+  // empresas reguladas o en el RUES, el aprendiz la registra con la razón social oficial y la
+  // dirección de su sede, y queda `verificada = false` hasta que Coordinación la confirme o la
+  // corrija. `fuenteNombre`: de dónde salió el nombre («REGULADAS» o «RUES»); vacío si la
+  // registró el administrador o Coordinación. Las que ya existían quedan verificadas.
+  verificada      Boolean   @default(true)
+  fuenteNombre    String?
+  verificadaEn    DateTime?
+  verificadaPorId String?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([verificada])
+}
+
+// Lista de empresas reguladas que entrega el SENA (3 dic 2026): NIT sin dígito de verificación,
+// razón social y regional. Es solo una fuente de consulta para el NIT que escribe el aprendiz, no
+// el catálogo. Coordinación o el administrador la reemplazan completa al subir el Excel nuevo
+// (src/lib/empresas-reguladas.ts).
+model EmpresaRegulada {
+  nitBase     String   @id
+  razonSocial String
+  regional    String?
+  cargadaEn   DateTime @default(now())
+}
+
+// NIT que un aprendiz quiso usar y que no está en SEPA, ni en la lista de reguladas, ni en el RUES
+// (3 dic 2026): llegan a la bandeja de Coordinación en «Empresas» para que registre la empresa.
+// Desaparecen de la bandeja en cuanto existe una empresa con ese NIT.
+model SolicitudEmpresa {
+  id         String   @id @default(cuid())
+  nit        String
+  aprendizId String
+  aprendiz   User     @relation("SolicitudesEmpresa", fields: [aprendizId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([nit, aprendizId])
 }
 
 // Trazabilidad (4 oct 2026): cada creación, cambio o borrado que se hace en SEPA, más los ingresos
