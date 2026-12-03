@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { digitoVerificacion } from "@/lib/nit";
 import { readSheet } from "read-excel-file/node";
 import { requireApiUser } from "@/lib/auth-guards";
 import { compararConActual, leerListaReguladas, reemplazarListaReguladas } from "@/lib/empresas-reguladas";
@@ -46,4 +48,36 @@ export async function POST(request: Request) {
 
   const cargadaEn = await reemplazarListaReguladas(filas, archivo.name);
   return NextResponse.json({ simulado: false, resumen, cargadaEn });
+}
+
+// Buscador de la lista (3 dic 2026): por NIT (con o sin DV, desde el comienzo del número) o por
+// parte de la razón social. Dice además si la empresa ya está en el catálogo de SEPA.
+export async function GET(request: Request) {
+  const { user, response } = await requireApiUser(["ADMIN", "COORDINADOR"]);
+  if (!user) return response;
+
+  const q = (new URL(request.url).searchParams.get("q") ?? "").replace(/\s+/g, " ").trim();
+  const nit = q.replace(/[.\s]/g, "");
+  const esNit = /^\d{3,15}(-\d)?$/.test(nit);
+  if (!esNit && q.length < 3) {
+    return NextResponse.json({ error: "Escribe al menos 3 letras de la razón social o 3 números del NIT." }, { status: 400 });
+  }
+
+  const where = esNit
+    ? { nitBase: { startsWith: nit.split("-")[0] } }
+    : { razonSocial: { contains: q, mode: "insensitive" as const } };
+  const [total, filas] = await Promise.all([
+    prisma.empresaRegulada.count({ where }),
+    prisma.empresaRegulada.findMany({ where, orderBy: { razonSocial: "asc" }, take: 25 }),
+  ]);
+
+  const conDv = filas.map((f) => ({ ...f, nit: `${f.nitBase}-${digitoVerificacion(f.nitBase)}` }));
+  const enSepa = new Set(
+    (await prisma.empresa.findMany({ where: { nit: { in: conDv.map((f) => f.nit) } }, select: { nit: true } })).map((e) => e.nit),
+  );
+
+  return NextResponse.json({
+    total,
+    empresas: conDv.map((f) => ({ nit: f.nit, razonSocial: f.razonSocial, regional: f.regional, enSepa: enSepa.has(f.nit) })),
+  });
 }

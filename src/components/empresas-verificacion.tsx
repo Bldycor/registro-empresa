@@ -164,3 +164,90 @@ export function CargaReguladas() {
     </div>
   );
 }
+
+type Regulada = { nit: string; razonSocial: string; regional: string | null; enSepa: boolean };
+
+// Buscador de la lista de empresas reguladas (3 dic 2026): por NIT o por parte de la razón social.
+export function BuscadorReguladas() {
+  const [q, setQ] = useState("");
+  const [resultado, setResultado] = useState<{ total: number; empresas: Regulada[] } | null>(null);
+  const [buscando, setBuscando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function buscar(e: React.FormEvent) {
+    e.preventDefault();
+    setBuscando(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/admin/empresas/reguladas?q=${encodeURIComponent(q)}`);
+      const d = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(d?.error);
+      setResultado(d);
+    } catch (err) {
+      setResultado(null);
+      setError(err instanceof Error && err.message ? err.message : "No se pudo buscar. Inténtalo de nuevo.");
+    } finally {
+      setBuscando(false);
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-3 border-t border-zinc-100 pt-3 dark:border-zinc-800">
+      <form onSubmit={buscar} className="flex flex-wrap items-center gap-2">
+        <label htmlFor="buscar-regulada" className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
+          Buscar en la lista
+        </label>
+        <input
+          id="buscar-regulada"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="NIT o razón social"
+          className="min-w-0 flex-1 rounded-md border border-zinc-300 px-3 py-1.5 text-sm outline-none focus:border-zinc-500 dark:border-zinc-700 dark:bg-zinc-950"
+        />
+        <button
+          type="submit"
+          disabled={buscando || q.trim().length < 3}
+          className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm font-medium text-zinc-800 hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
+        >
+          {buscando ? "Buscando…" : "Buscar"}
+        </button>
+      </form>
+      {error && <p className="text-sm text-red-600">{error}</p>}
+      {resultado && (
+        <div className="flex flex-col gap-2 text-sm">
+          <p className="text-zinc-600 dark:text-zinc-400">
+            {resultado.total === 0
+              ? "Ninguna empresa de la lista coincide."
+              : resultado.total > resultado.empresas.length
+                ? `${n(resultado.total)} coinciden; se muestran las primeras ${resultado.empresas.length}. Escribe más para afinar.`
+                : `${n(resultado.total)} ${resultado.total === 1 ? "coincide" : "coinciden"}.`}
+          </p>
+          {resultado.empresas.length > 0 && (
+            <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
+              {resultado.empresas.map((e) => (
+                <li key={e.nit} className="flex flex-wrap items-baseline justify-between gap-2 py-1.5">
+                  <span className="min-w-0">
+                    <span className="font-medium text-zinc-900 dark:text-zinc-100">{e.razonSocial}</span>
+                    <span className="text-zinc-500 dark:text-zinc-400">
+                      {" "}· NIT <span className="font-mono tabular-nums">{e.nit}</span>
+                      {e.regional ? ` · ${e.regional}` : ""}
+                    </span>
+                  </span>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-xs ring-1 ring-inset ${
+                      e.enSepa
+                        ? "bg-emerald-50 text-emerald-800 ring-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-200 dark:ring-emerald-800"
+                        : "bg-zinc-50 text-zinc-600 ring-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:ring-zinc-700"
+                    }`}
+                  >
+                    {e.enSepa ? "Ya está en SEPA" : "Solo en la lista"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

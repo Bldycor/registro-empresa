@@ -1,7 +1,7 @@
 import { requireUser } from "@/lib/auth-guards";
 import { prisma } from "@/lib/prisma";
 import { EmpresasAdminPanel } from "@/components/empresas-admin-panel";
-import { CargaReguladas, ConfirmarEmpresa } from "@/components/empresas-verificacion";
+import { BuscadorReguladas, CargaReguladas, ConfirmarEmpresa } from "@/components/empresas-verificacion";
 import { estadoListaReguladas } from "@/lib/empresas-reguladas";
 import { USUARIO_REAL } from "@/lib/entrenamiento";
 
@@ -152,6 +152,7 @@ export default async function EmpresasPage() {
             </p>
           </div>
           <CargaReguladas />
+          {lista.total > 0 && <BuscadorReguladas />}
         </section>
 
         <EmpresasAdminPanel />
