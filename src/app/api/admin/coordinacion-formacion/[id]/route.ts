@@ -1,17 +1,19 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireApiUser } from "@/lib/auth-guards";
+import { claveSiCambiaCedula } from "@/lib/temp-password";
 import { CreateCoordinacionFormacionSchema } from "@/lib/validations";
 import { CUENTA_FORMACION_SELECT } from "@/lib/cuentas-formacion";
 
-// Corregir los datos de una cuenta de Coordinación de Formación. La contraseña no se toca aquí:
-// la cambia el administrador desde «Contraseñas» o la persona con «¿Olvidaste tu contraseña?».
+// Corregir los datos de una cuenta de Coordinación de Formación. Si cambia la cédula, la contraseña
+// pasa a ser la nueva cédula (claveSiCambiaCedula); si no, no se toca: la cambia el administrador
+// desde «Contraseñas» o la persona con «¿Olvidaste tu contraseña?».
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { user, response } = await requireApiUser(["ADMIN"]);
   if (!user) return response;
 
   const { id } = await params;
-  const actual = await prisma.user.findUnique({ where: { id }, select: { role: true } });
+  const actual = await prisma.user.findUnique({ where: { id }, select: { role: true, cedula: true } });
   if (actual?.role !== "COORDINADOR_FORMACION") {
     return NextResponse.json({ error: { _root: ["La cuenta no existe."] } }, { status: 404 });
   }
@@ -37,6 +39,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     );
   }
 
-  const cuenta = await prisma.user.update({ where: { id }, data: datos, select: CUENTA_FORMACION_SELECT });
+  const cuenta = await prisma.user.update({
+    where: { id },
+    data: { ...datos, ...(await claveSiCambiaCedula(actual.cedula, datos.cedula)) },
+    select: CUENTA_FORMACION_SELECT,
+  });
   return NextResponse.json({ cuenta });
 }

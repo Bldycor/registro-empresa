@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireApiUser } from "@/lib/auth-guards";
+import { claveSiCambiaCedula } from "@/lib/temp-password";
 import { CreateCoordinadorSchema } from "@/lib/validations";
 
 const COORDINADOR_SELECT = {
@@ -62,7 +63,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
   const coordinador = await prisma.user.update({
     where: { id },
-    data: { nombres, apellidos, cedula, email, celular, direccionResidencia, departamento, ciudad, coordinacion },
+    data: {
+      nombres, apellidos, cedula, email, celular, direccionResidencia, departamento, ciudad, coordinacion,
+      ...(await claveSiCambiaCedula(existing.cedula, cedula)),
+    },
     select: COORDINADOR_SELECT,
   });
 

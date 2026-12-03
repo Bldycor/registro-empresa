@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireApiUser } from "@/lib/auth-guards";
+import { claveSiCambiaCedula } from "@/lib/temp-password";
 import { AprendizGestionSchema } from "@/lib/validations";
 import { validarFechaInicioEtapaProductiva } from "@/lib/etapa-productiva-fechas";
 import type { Prisma } from "@/generated/prisma/client";
@@ -160,6 +161,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (g.nombres !== undefined) data.nombres = g.nombres;
   if (g.apellidos !== undefined) data.apellidos = g.apellidos;
   if (g.cedula !== undefined) data.cedula = g.cedula;
+  Object.assign(data, await claveSiCambiaCedula(existing.cedula, g.cedula));
   if (g.email !== undefined) data.email = g.email;
   if (g.celular !== undefined) data.celular = g.celular;
   if (g.direccionResidencia !== undefined) data.direccionResidencia = g.direccionResidencia;

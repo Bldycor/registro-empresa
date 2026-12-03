@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireApiUser } from "@/lib/auth-guards";
+import { claveSiCambiaCedula } from "@/lib/temp-password";
 import { CreateInstructorSchema } from "@/lib/validations";
 
 // Editar los datos de un instructor ya creado (el coordinador es quien los mantiene al día;
-// el instructor no tiene un formulario propio de datos personales todavía). No toca la
-// contraseña — eso sigue siendo autoservicio del instructor vía "¿Olvidaste tu contraseña?".
+// el instructor no tiene un formulario propio de datos personales todavía). Solo toca la
+// contraseña si cambia la cédula: pasa a ser la nueva cédula (claveSiCambiaCedula).
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { user, response } = await requireApiUser(["COORDINADOR", "ADMIN"]);
   if (!user) return response;
@@ -51,7 +52,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
   const instructor = await prisma.user.update({
     where: { id },
-    data: { nombres, apellidos, cedula, email, celular, direccionResidencia, departamento, ciudad, coordinacion },
+    data: {
+      nombres, apellidos, cedula, email, celular, direccionResidencia, departamento, ciudad, coordinacion,
+      ...(await claveSiCambiaCedula(existing.cedula, cedula)),
+    },
     select: {
       id: true,
       nombres: true,
