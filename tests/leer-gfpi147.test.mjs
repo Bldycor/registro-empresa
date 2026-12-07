@@ -143,3 +143,27 @@ test("lee la ARL cuando las preguntas están partidas en dos renglones (caso del
   assert.equal(d.arlRiesgoCorresponde, true);
   assert.equal(d.arlTieneEPP, true);
 });
+
+test("lee la tabla repartida en tres páginas sin títulos repetidos", () => {
+  const p1 = [...encabezadoAngosto, ...fila(99.2, "Actividad uno", "Ventas", "20/10/2026", "20/11/2026", "Evidencia uno")];
+  const p2 = [
+    ...fila(529.4, "Actividad dos", "Ventas", "20/10/2026", "20/11/2026", "Evidencia dos"),
+    ...fila(510.7, "Actividad tres", "Ventas", "20/10/2026", "20/11/2026", "Evidencia tres"),
+  ];
+  const p3 = [...fila(529.4, "Actividad cuatro", "Ventas", "20/10/2026", "20/11/2026", "Evidencia cuatro"), t("Información afiliación a la ARL", 350.5, 400, 76.9)];
+  assert.deepEqual(
+    actividadesDelDocumento([p1, p2, p3]).map((a) => a.descripcion),
+    ["Actividad uno", "Actividad dos", "Actividad tres", "Actividad cuatro"],
+  );
+});
+
+test("lee la tabla cuando Excel repite los títulos en la página 2", () => {
+  const p1 = [...encabezadoAngosto, ...fila(99.2, "Actividad uno", "Ventas", "20/10/2026", "20/11/2026", "Evidencia uno")];
+  const subir = (items, dy) => items.map((i) => ({ ...i, y: i.y + dy }));
+  const p2 = [
+    ...subir(encabezadoAngosto, 400),
+    ...fila(490, "Actividad dos", "Ventas", "20/10/2026", "20/11/2026", "Evidencia dos"),
+    t("Información afiliación a la ARL", 350.5, 400, 76.9),
+  ];
+  assert.deepEqual(actividadesDelDocumento([p1, p2]).map((a) => a.descripcion), ["Actividad uno", "Actividad dos"]);
+});
