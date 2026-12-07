@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { createJiti } from "jiti";
 
 const jiti = createJiti(import.meta.url, { alias: { "@/": new URL("../src/", import.meta.url).pathname } });
-const { actividadesDelDocumento } = await jiti.import("../src/lib/leer-gfpi147.ts");
+const { actividadesDelDocumento, leerPorPosicion } = await jiti.import("../src/lib/leer-gfpi147.ts");
 
 const t = (s, x, y, w = 40) => ({ s, x, y, w, h: 5 });
 
@@ -60,4 +60,86 @@ test("lee la tabla cuando las celdas de título de fecha quedaron vacías", () =
 
 test("sin la tabla de actividades no inventa filas", () => {
   assert.deepEqual(actividadesDelDocumento([[t("Bitácora N° 3", 50, 700, 60), t("Información afiliación a la ARL", 279, 225, 57)]]), []);
+});
+
+// Caso del 7 dic 2026 (bitácora 1 de un aprendiz de la ficha 3209928), con las posiciones del PDF
+// real y textos ficticios: el título «Evidencia de cumplimiento» partido en dos renglones y la tabla
+// que sigue en la página 2 sin repetir los títulos.
+const encabezadoAngosto = [
+  t("Descripción de las actividades realizadas", 337.8, 133.7, 102.5),
+  t("Evidencia de", 536.2, 126.7, 31.8),
+  t("Observaciones, inasistencias, dificultades", 594.5, 126.7, 104.5),
+  t("Descripción de la actividad", 114.6, 122.6, 67.8),
+  t("Competencias del programa de formación aplicadas en el", 229, 122.6, 144.9),
+  t("Fecha de inicio", 395.4, 122.6, 37.6),
+  t("Fecha de fin", 467.5, 122.6, 30.6),
+  t("cumplimiento", 534.5, 118.4, 35.3),
+  t("presentadas, y/o comentarios realizados por", 590.3, 118.4, 112.9),
+  t("(Ingrese cuantas filas sean necesarias)", 99.1, 114.4, 97.5),
+  t("desarrollo de la actividad", 270.2, 114.4, 64.1),
+  t("(dd/mm/aa)", 398.5, 114.4, 31.4),
+  t("(dd/mm/aa)", 467, 114.4, 31.4),
+  t("Indique si corresponde a", 521.4, 110.2, 62),
+  t("el aprendiz y/o jefe inmediato", 609.1, 110.2, 76.9),
+];
+const fila = (y, descripcion, competencia, inicio, fin, evidencia) => [
+  t(descripcion, 73.7, y, 120),
+  t(competencia, 260.8, y, 82.7),
+  t(inicio, 399.6, y, 29.7),
+  t(fin, 467.9, y, 29.7),
+  t(evidencia, 521.5, y + 4, 61.2),
+];
+
+test("lee la tabla con el título de evidencia partido y que sigue en la página 2 (caso del 7 dic 2026)", () => {
+  const pagina1 = [
+    ...encabezadoAngosto,
+    ...fila(99.2, "Visitar clientes", "Atención al cliente", "20/10/2026", "20/11/2026", "Aplicativo de visitas"),
+    ...fila(82.7, "Rotar productos", "Exhibición", "20/10/2026", "20/11/2026", "Registro fotográfico"),
+  ];
+  const pagina2 = [
+    ...fila(529.4, "Elaborar planograma", "Exhibición", "20/10/2026", "7/11/2026", "Planograma"),
+    t("de la marca", 73.7, 525.2, 30),
+    ...fila(510.7, "Surtir productos", "Inventarios", "20/10/2026", "20/11/2026", "Planilla de surtido"),
+    t("Información afiliación a la ARL", 350.5, 376.8, 76.9),
+    t("Decreto 055 de 2015, texto de la plantilla", 145.3, 368.2, 370),
+  ];
+  const leidas = actividadesDelDocumento([pagina1, pagina2]);
+  assert.deepEqual(
+    leidas.map((a) => [a.descripcion, a.competencias, a.fechaInicio, a.fechaFin, a.evidenciaCumplimiento]),
+    [
+      ["Visitar clientes", "Atención al cliente", "20/10/2026", "20/11/2026", "Aplicativo de visitas"],
+      ["Rotar productos", "Exhibición", "20/10/2026", "20/11/2026", "Registro fotográfico"],
+      ["Elaborar planograma de la marca", "Exhibición", "20/10/2026", "7/11/2026", "Planograma"],
+      ["Surtir productos", "Inventarios", "20/10/2026", "20/11/2026", "Planilla de surtido"],
+    ],
+  );
+});
+
+test("la tabla termina en la ARL: lo que sigue en otras páginas no son actividades", () => {
+  const pagina1 = [...encabezadoAngosto, ...fila(99.2, "Visitar clientes", "Atención al cliente", "20/10/2026", "20/11/2026", "Aplicativo"), t("Información afiliación a la ARL", 350.5, 60, 76.9)];
+  const pagina2 = [...fila(500, "Texto de otra hoja", "Otra", "01/01/2026", "02/01/2026", "Otra")];
+  assert.equal(actividadesDelDocumento([pagina1, pagina2]).length, 1);
+});
+
+test("lee la ARL cuando las preguntas están partidas en dos renglones (caso del 7 dic 2026)", () => {
+  const pagina = [
+    t("Bitácora N°", 172.4, 429.2, 28.7),
+    t("¿El aprendiz cuenta con", 522.1, 318.8, 60),
+    t("¿El aprendiz se encuentra", 75.1, 318.5, 65),
+    t("Indique el nivel de riesgo actual", 182.2, 314.8, 80.6),
+    t("¿El nivel de riesgo de la ARL corresponde a las", 315.6, 314.8, 116.8),
+    t("SI", 480.5, 311.8, 4.5),
+    t("SI", 645.2, 311.8, 4.6),
+    t("los elementos de", 530.5, 310.6, 43.3),
+    t("afiliado a la ARL?", 86.5, 310.2, 43.6),
+    t("actividades que desarrolla el aprendiz en la empresa?", 305.9, 306.5, 137.4),
+    t("NIVEL 2", 212.8, 302.4, 19.5),
+    t("protección personal (EPP),", 518.8, 302.3, 66.6),
+    t("si", 106.3, 302, 3.9),
+  ];
+  const d = leerPorPosicion([pagina]);
+  assert.equal(d.arlAfiliado, true);
+  assert.equal(d.arlNivelRiesgo, "II");
+  assert.equal(d.arlRiesgoCorresponde, true);
+  assert.equal(d.arlTieneEPP, true);
 });

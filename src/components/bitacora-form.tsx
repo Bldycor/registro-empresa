@@ -72,7 +72,7 @@ const AVISO: Record<Exclude<Lectura["estado"], "lista" | "sin-archivo" | "leyend
   foto: "Adjuntaste una foto. SEPA solo lee la bitácora en PDF: exporta la plantilla GFPI-F-147 a PDF y adjúntala.",
   "sin-texto": "Ese PDF no tiene texto (parece un escaneo). Exporta la plantilla GFPI-F-147 a PDF desde Excel y adjúntala.",
   "sin-actividades":
-    "SEPA no encontró la tabla de actividades en tu PDF. Revisa que sea la plantilla GFPI-F-147 con la tabla «Descripción de las actividades realizadas» diligenciada, y vuelve a adjuntarla.",
+    "SEPA no pudo leer la tabla de actividades de tu PDF. Revisa que sea la plantilla GFPI-F-147 exportada a PDF, con la tabla «Descripción de las actividades realizadas» diligenciada, y vuelve a adjuntarla. Si ya lo está, avísale a tu instructor: el caso queda registrado para que lo revisemos.",
   error: "No se pudo leer el documento. Vuelve a adjuntarlo; si el problema sigue, avísale a tu instructor.",
 };
 

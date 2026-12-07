@@ -55,6 +55,8 @@ export type LecturaBitacora = {
   datos: Partial<DatosBitacora>;
   leidos: number;
   sinTexto: boolean;
+  // Solo cuando hay texto pero no actividades: qué títulos de la tabla se hallaron (para el registro).
+  diagnostico?: ReturnType<typeof diagnosticoTabla>;
   // Todas las filas de la tabla de actividades, leídas por posición (9 nov 2026). Vacío si la
   // tabla no se reconoce entera.
   actividades?: ActividadLeida[];
@@ -118,7 +120,12 @@ export async function leerBitacora(archivo: ArrayBuffer): Promise<LecturaBitacor
   if (actividades[0]) Object.assign(datos, actividades[0]);
 
   const leidos = Object.values(datos).filter((v) => v !== null && v !== undefined).length;
-  return { datos, leidos, sinTexto: false, ...(actividades.length ? { actividades } : {}) };
+  return {
+    datos,
+    leidos,
+    sinTexto: false,
+    ...(actividades.length ? { actividades } : { diagnostico: diagnosticoTabla(paginas) }),
+  };
 }
 
 function leerEnOrdenDelArchivo(texto: string): Partial<DatosBitacora> {
@@ -201,7 +208,7 @@ function leerEnOrdenDelArchivo(texto: string): Partial<DatosBitacora> {
 const FECHA = /^\d{1,2}\/\d{1,2}\/\d{2,4}$/;
 
 // Número, período y ARL según dónde está cada texto en la hoja.
-function leerPorPosicion(paginas: TextoPosicionado[][]): Partial<DatosBitacora> {
+export function leerPorPosicion(paginas: TextoPosicionado[][]): Partial<DatosBitacora> {
   const datos: Partial<DatosBitacora> = {};
   const t = textoEnOrdenDeLectura(paginas).replace(/\s+/g, " ");
   const hoja = t.slice(Math.max(0, t.lastIndexOf("Bitácora N°")));
@@ -232,10 +239,13 @@ function leerPorPosicion(paginas: TextoPosicionado[][]): Partial<DatosBitacora> 
     return candidatas.sort((a, b) => distancia(a) - distancia(b))[0]?.s.trim() ?? null;
   };
   const SI_NO = /^(s[ií]|no|n\/?a)$/i;
-  datos.arlAfiliado = siNo(respuesta(/se encuentra afiliado/i, SI_NO));
+  // En celdas angostas Excel parte la pregunta en dos renglones («¿El aprendiz se encuentra» /
+  // «afiliado a la ARL?», 7 dic 2026): basta con reconocer el primero.
+  datos.arlAfiliado = siNo(respuesta(/se encuentra afiliado|^¿?\s*El aprendiz se encuentra$/i, SI_NO));
   datos.arlRiesgoCorresponde = siNo(respuesta(/riesgo de la ARL corresponde/i, SI_NO));
-  datos.arlTieneEPP = siNo(respuesta(/cuenta con los elementos de/i, SI_NO));
-  const nivel = respuesta(/nivel de riesgo actual/i, /^(I{1,3}|IV|V|[1-5])$/i);
+  datos.arlTieneEPP = siNo(respuesta(/cuenta con los elementos de|^¿?\s*El aprendiz cuenta con$/i, SI_NO));
+  // El nivel se escribe «II», «2» o «NIVEL 2».
+  const nivel = respuesta(/nivel de riesgo actual/i, /^(nivel\s*)?(I{1,3}|IV|V|[1-5])$/i)?.replace(/^nivel\s*/i, "");
   if (nivel) {
     const romanos: Record<string, string> = { "1": "I", "2": "II", "3": "III", "4": "IV", "5": "V" };
     datos.arlNivelRiesgo = romanos[nivel] ?? nivel.toUpperCase();
@@ -247,65 +257,93 @@ function leerPorPosicion(paginas: TextoPosicionado[][]): Partial<DatosBitacora> 
 // de la tabla (el límite entre dos es el punto medio de sus títulos) y cada fila, de su fecha de
 // inicio: una fila va desde la mitad del camino a la fila de arriba hasta la mitad del camino a la
 // de abajo. Si la tabla no se reconoce entera, no se devuelve nada.
+//
+// La tabla puede seguir en la página siguiente sin repetir los títulos (7 dic 2026, bitácora 1 de un
+// aprendiz de la ficha 3209928: 2 actividades en la página 1 y 8 en la 2). Ahí se usan las columnas
+// de la página anterior hasta encontrar la sección de la ARL, que cierra la tabla.
+type Columna = { clave: keyof ActividadLeida; centro: number; y: number };
+
+const TITULOS_TABLA: [keyof ActividadLeida, RegExp][] = [
+  ["descripcion", /^Descripci[óo]n de la actividad/i],
+  ["competencias", /^Competencias del programa de formaci[óo]n/i],
+  ["fechaInicio", /^Fecha de inicio/i],
+  ["fechaFin", /^Fecha de fin/i],
+  // Basta el primer renglón del título: en columnas angostas Excel lo parte en «Evidencia de» y
+  // «cumplimiento» (7 dic 2026), y sin esta columna la tabla no se reconocía.
+  ["evidenciaCumplimiento", /^Evidencia de\b/i],
+  ["observaciones", /^Observaciones, inasistencias/i],
+];
+
+const ARL_TITULO = /Informaci[óo]n afiliaci[óo]n a la ARL/i;
+
+// Columnas de la tabla en una página que tiene sus títulos, y el renglón donde terminan.
+function columnasDeLaPagina(pagina: TextoPosicionado[]): { cols: Columna[]; finTitulos: number } | null {
+  const columnas = TITULOS_TABLA.map(([clave, patron]) => {
+    const t = pagina.find((i) => patron.test(i.s.trim()));
+    return t ? { clave, centro: t.x + t.w / 2, y: t.y } : null;
+  });
+  const fijas = columnas.filter((c) => c && c.clave !== "fechaInicio" && c.clave !== "fechaFin");
+  if (fijas.length < 4) return null;
+  // Las columnas de fecha se ubican por sus títulos, pero hay aprendices que escriben la fecha
+  // encima del título «Fecha de inicio (dd/mm/aa)» (pasó el 17 nov 2026: la tabla no se
+  // reconocía y no podían enviar). Si falta alguno, se ubica por las fechas escritas entre
+  // «Competencias» y «Evidencia»: la columna más a la izquierda es el inicio, la otra el fin.
+  if (!columnas[2] || !columnas[3]) {
+    const competencias = columnas[1]!;
+    const evidencia = columnas[4]!;
+    const centros = pagina
+      .filter((i) => FECHA.test(i.s.trim()))
+      .map((i) => i.x + i.w / 2)
+      .filter((c) => c > competencias.centro && c < evidencia.centro)
+      .sort((a, b) => a - b);
+    if (!centros.length) return null;
+    const izquierda = centros[0];
+    const derecha = centros[centros.length - 1];
+    if (derecha - izquierda < 10) return null; // una sola columna con fechas: no se puede saber cuál es
+    columnas[2] ??= { clave: "fechaInicio", centro: izquierda, y: competencias.y };
+    columnas[3] ??= { clave: "fechaFin", centro: derecha, y: competencias.y };
+  }
+  const cols = (columnas as Columna[]).sort((a, b) => a.centro - b.centro);
+  if (cols[0].clave !== "descripcion" || cols[2].clave !== "fechaInicio") return null;
+  const techo = Math.min(...cols.map((c) => c.y));
+  // Los títulos de la tabla ocupan varios renglones: se mira desde el último renglón que los
+  // contiene hacia abajo, hasta la sección de la ARL.
+  const finTitulos = Math.min(
+    ...pagina
+      .filter((i) => i.y <= techo + 12 && i.y >= techo - 25 && /\(?dd\/mm\/aa\)?|filas sean necesarias|es el caso|jefe inmediato|desarrollo de la actividad|^cumplimiento$|Indique si corresponde/i.test(i.s.trim()))
+      .map((i) => i.y),
+    techo,
+  );
+  return { cols, finTitulos };
+}
+
 export function actividadesDelDocumento(paginas: TextoPosicionado[][]): ActividadLeida[] {
-  const titulos: [keyof ActividadLeida, RegExp][] = [
-    ["descripcion", /^Descripci[óo]n de la actividad/i],
-    ["competencias", /^Competencias del programa de formaci[óo]n/i],
-    ["fechaInicio", /^Fecha de inicio/i],
-    ["fechaFin", /^Fecha de fin/i],
-    ["evidenciaCumplimiento", /^Evidencia de cumplimiento/i],
-    ["observaciones", /^Observaciones, inasistencias/i],
-  ];
+  const filas: ActividadLeida[] = [];
+  let anteriores: Columna[] | null = null; // columnas de la página anterior, si la tabla sigue
   for (const pagina of paginas) {
-    const columnas = titulos.map(([clave, patron]) => {
-      const t = pagina.find((i) => patron.test(i.s.trim()));
-      return t ? { clave, centro: t.x + t.w / 2, y: t.y } : null;
-    });
-    const fijas = columnas.filter((c) => c && c.clave !== "fechaInicio" && c.clave !== "fechaFin");
-    if (fijas.length < 4) continue;
-    // Las columnas de fecha se ubican por sus títulos, pero hay aprendices que escriben la fecha
-    // encima del título «Fecha de inicio (dd/mm/aa)» (pasó el 17 nov 2026: la tabla no se
-    // reconocía y no podían enviar). Si falta alguno, se ubica por las fechas escritas entre
-    // «Competencias» y «Evidencia»: la columna más a la izquierda es el inicio, la otra el fin.
-    if (!columnas[2] || !columnas[3]) {
-      const competencias = columnas[1]!;
-      const evidencia = columnas[4]!;
-      const centros = pagina
-        .filter((i) => FECHA.test(i.s.trim()))
-        .map((i) => i.x + i.w / 2)
-        .filter((c) => c > competencias.centro && c < evidencia.centro)
-        .sort((a, b) => a - b);
-      if (!centros.length) continue;
-      const izquierda = centros[0];
-      const derecha = centros[centros.length - 1];
-      if (derecha - izquierda < 10) continue; // una sola columna con fechas: no se puede saber cuál es
-      columnas[2] ??= { clave: "fechaInicio", centro: izquierda, y: competencias.y };
-      columnas[3] ??= { clave: "fechaFin", centro: derecha, y: competencias.y };
-    }
-    const cols = (columnas as { clave: keyof ActividadLeida; centro: number; y: number }[]).sort((a, b) => a.centro - b.centro);
-    if (cols[0].clave !== "descripcion" || cols[2].clave !== "fechaInicio") continue;
-    const techo = Math.min(...cols.map((c) => c.y));
-    // Los títulos de la tabla ocupan varios renglones: se mira desde el último renglón que los
-    // contiene hacia abajo, hasta la sección de la ARL.
-    const finTitulos = Math.min(
-      ...pagina
-        .filter((i) => i.y <= techo + 12 && i.y >= techo - 25 && /\(?dd\/mm\/aa\)?|filas sean necesarias|es el caso|jefe inmediato|desarrollo de la actividad/i.test(i.s))
-        .map((i) => i.y),
-      techo,
-    );
-    const arl = pagina.find((i) => /Informaci[óo]n afiliaci[óo]n a la ARL/i.test(i.s));
+    const tabla = columnasDeLaPagina(pagina);
+    if (!tabla && !anteriores) continue;
+    const cols: Columna[] = tabla?.cols ?? anteriores!;
+    const techoCuerpo = tabla ? tabla.finTitulos - 1 : Infinity; // en la continuación, desde arriba
+    const arl = pagina.find((i) => ARL_TITULO.test(i.s));
     const piso = arl ? arl.y : -Infinity;
     const limites = cols.slice(1).map((c, k) => (cols[k].centro + c.centro) / 2);
     const columnaDe = (i: TextoPosicionado) => cols[limites.filter((l) => i.x + i.w / 2 > l).length].clave;
 
-    const cuerpo = pagina.filter((i) => i.y < finTitulos - 1 && i.y > piso + 1);
+    const cuerpo = pagina.filter((i) => i.y < techoCuerpo && i.y > piso + 1);
     const inicios = cuerpo.filter((i) => columnaDe(i) === "fechaInicio" && FECHA.test(i.s.trim())).sort((a, b) => b.y - a.y);
-    if (!inicios.length) return [];
 
-    const filas: ActividadLeida[] = [];
+    // Donde la fila no tiene vecina ni borde (arriba en la continuación, abajo al final de una
+    // página sin la ARL) se toma el alto de la fila vecina, y al menos tres renglones: así el pie o
+    // el encabezado de la página no se cuelan en la actividad.
+    const media = (k: number) => {
+      const vecina = inicios[k - 1] ?? inicios[k + 1];
+      return Math.max(24, vecina ? Math.abs(vecina.y - inicios[k].y) / 2 : 0);
+    };
     inicios.forEach((inicio, k) => {
-      const arriba = k === 0 ? finTitulos - 1 : (inicios[k - 1].y + inicio.y) / 2;
-      const abajo = inicios[k + 1] ? (inicio.y + inicios[k + 1].y) / 2 : piso;
+      const arriba =
+        k > 0 ? (inicios[k - 1].y + inicio.y) / 2 : techoCuerpo === Infinity ? inicio.y + media(k) : techoCuerpo;
+      const abajo = inicios[k + 1] ? (inicio.y + inicios[k + 1].y) / 2 : piso === -Infinity ? inicio.y - media(k) : piso;
       const enFila = cuerpo.filter((i) => i.y > abajo && i.y <= arriba);
       const valor = (clave: keyof ActividadLeida) =>
         renglones(enFila.filter((i) => columnaDe(i) === clave)).map(unirTextos).join(" ").replace(/\s+/g, " ").trim() || null;
@@ -324,7 +362,20 @@ export function actividadesDelDocumento(paginas: TextoPosicionado[][]): Activida
         observaciones: valor("observaciones"),
       });
     });
-    return filas;
+    if (arl) break; // la ARL cierra la tabla
+    anteriores = cols;
   }
-  return [];
+  return filas;
+}
+
+// Para el registro del servidor cuando un PDF con texto no da actividades (7 dic 2026): qué títulos
+// de la tabla se encontraron en cada página y si está la sección de la ARL. Con eso se ve de una vez
+// por qué no se reconoció la tabla, sin pedirle el archivo al aprendiz. Solo títulos de la
+// plantilla: nada de lo que escribió.
+export function diagnosticoTabla(paginas: TextoPosicionado[][]) {
+  return paginas.map((pagina, n) => ({
+    pagina: n + 1,
+    titulos: TITULOS_TABLA.filter(([, patron]) => pagina.some((i) => patron.test(i.s.trim()))).map(([clave]) => clave),
+    arl: pagina.some((i) => ARL_TITULO.test(i.s)),
+  }));
 }
