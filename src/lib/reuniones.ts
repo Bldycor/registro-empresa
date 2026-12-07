@@ -44,11 +44,14 @@ export function destinatariosReunion(p: {
   tipo: TipoReunion;
   aprendizEmail: string;
   instructorEmail: string | null | undefined;
+  // Segundo correo del instructor (7 dic 2026): la citación llega a sus dos calendarios.
+  instructorCorreoCalendario?: string | null;
   coformadorEmail: string | null | undefined;
 }): string[] {
   const lista = [
     p.tipo === "CONCERTACION" ? correoCoordinacionCitaciones() : null,
     p.instructorEmail,
+    p.instructorCorreoCalendario,
     p.aprendizEmail,
     p.coformadorEmail,
   ];

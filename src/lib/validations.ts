@@ -665,6 +665,14 @@ export type ProfileInput = z.infer<typeof ProfileSchema>;
 
 // Lo que valida el formulario en el navegador; departamento y municipio van aparte (selector) y el
 // servidor los valida con `PersonalUpdateSchema`.
+// Segundo correo del instructor para el calendario (7 dic 2026): opcional; "" lo quita (null).
+export const CorreoCalendarioSchema = z
+  .string()
+  .trim()
+  .transform((v) => v || null)
+  .pipe(z.string().email("Ingresa un correo válido o déjalo vacío.").nullable())
+  .optional();
+
 export const PersonalUpdateBaseSchema = z.object({
   email: z.string().trim().email("Ingresa un correo válido."),
   celular: z.string().trim().min(7, "Ingresa un número de celular válido."),
@@ -673,6 +681,8 @@ export const PersonalUpdateBaseSchema = z.object({
 export const PersonalUpdateSchema = PersonalUpdateBaseSchema.extend({
   departamento: z.string().trim().min(1, "Selecciona el departamento."),
   ciudad: z.string().trim().min(1, "Selecciona el municipio."),
+  // Solo lo envía el perfil del instructor; vacío lo quita.
+  correoCalendario: CorreoCalendarioSchema,
 }).superRefine(municipioDeSuDepartamento);
 
 export type PersonalUpdateInput = z.infer<typeof PersonalUpdateBaseSchema>;

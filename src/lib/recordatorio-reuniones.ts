@@ -48,7 +48,7 @@ const APRENDIZ_SELECT = {
   nombres: true,
   apellidos: true,
   email: true,
-  ficha: { select: { instructor: { select: { email: true } } } },
+  ficha: { select: { instructor: { select: { email: true, correoCalendario: true } } } },
   companyProfile: { select: { correoCoformador: true } },
 } as const;
 
@@ -150,6 +150,7 @@ export async function recordatoriosPendientes(ahora: Date): Promise<Recordatorio
           tipo: r.sesionGrupal ? "EVALUACION" : r.tipo,
           aprendizEmail: r.user.email,
           instructorEmail: r.sesionGrupal ? null : r.user.ficha?.instructor?.email,
+          instructorCorreoCalendario: r.sesionGrupal ? null : r.user.ficha?.instructor?.correoCalendario,
           coformadorEmail: r.user.companyProfile?.correoCoformador,
         }),
       };

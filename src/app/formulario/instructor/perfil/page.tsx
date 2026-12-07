@@ -15,6 +15,7 @@ export default async function InstructorPerfilPage() {
       apellidos: true,
       cedula: true,
       email: true,
+      correoCalendario: true,
       celular: true,
       direccionResidencia: true,
       departamento: true,
@@ -52,6 +53,7 @@ export default async function InstructorPerfilPage() {
           codigoFicha,
         }}
         codigoFichaLabel="Fichas asignadas"
+        correoCalendario={user.correoCalendario ?? ""}
       />
     </div>
   );

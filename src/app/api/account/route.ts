@@ -40,15 +40,35 @@ export async function PATCH(request: Request) {
     );
   }
 
-  const { email, celular, direccionResidencia, departamento, ciudad } = parsed.data;
+  const { email, celular, direccionResidencia, departamento, ciudad, correoCalendario } = parsed.data;
 
   // Una cuenta de entrenamiento conserva su correo reservado: así ningún correo real le llega.
-  const actual = await prisma.user.findUnique({ where: { id: sesion.id }, select: { email: true } });
-  if (esCorreoEntrenamiento(actual?.email) && !esCorreoEntrenamiento(email)) {
+  const actual = await prisma.user.findUnique({ where: { id: sesion.id }, select: { email: true, role: true } });
+  const esEntrenamiento = esCorreoEntrenamiento(actual?.email);
+  if (esEntrenamiento && !esCorreoEntrenamiento(email)) {
     return NextResponse.json(
       { error: { email: ["Esta es una cuenta de entrenamiento: su correo no se puede cambiar."] } },
       { status: 400 }
     );
+  }
+
+  // Segundo correo para el calendario: solo instructores (7 dic 2026). Si no viene en la petición,
+  // se deja como estaba.
+  let calendario: { correoCalendario: string | null } | Record<string, never> = {};
+  if (actual?.role === "INSTRUCTOR" && correoCalendario !== undefined) {
+    if (correoCalendario && esEntrenamiento) {
+      return NextResponse.json(
+        { error: { correoCalendario: ["Esta es una cuenta de entrenamiento: no lleva un segundo correo."] } },
+        { status: 400 }
+      );
+    }
+    if (correoCalendario && correoCalendario.toLowerCase() === email.toLowerCase()) {
+      return NextResponse.json(
+        { error: { correoCalendario: ["Es el mismo correo principal. Escribe el otro o déjalo vacío."] } },
+        { status: 400 }
+      );
+    }
+    calendario = { correoCalendario };
   }
 
   const existingEmail = await prisma.user.findUnique({ where: { email } });
@@ -61,7 +81,7 @@ export async function PATCH(request: Request) {
 
   const user = await prisma.user.update({
     where: { id: sesion.id },
-    data: { email, celular, direccionResidencia, departamento, ciudad },
+    data: { email, celular, direccionResidencia, departamento, ciudad, ...calendario },
     select: {
       nombres: true,
       apellidos: true,

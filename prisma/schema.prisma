@@ -297,6 +297,10 @@ enum JuicioEtapaProductiva {
 model User {
   id                  String   @id @default(cuid())
   email               String   @unique
+  // Solo instructores (7 dic 2026): otro correo suyo, p. ej. el de Microsoft (Outlook/Teams) si el
+  // principal es de Google, o al revés. Recibe también las citaciones, sus cambios y recordatorios,
+  // para que la reunión aparezca en los dos calendarios con el mismo enlace de videollamada.
+  correoCalendario    String?
   passwordHash        String
 
   nombres             String

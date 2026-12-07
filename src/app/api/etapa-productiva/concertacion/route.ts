@@ -6,7 +6,7 @@ import { rangesOverlap } from "@/lib/time";
 import { sendCitacionEmail } from "@/lib/mailer";
 import { getVideoConferenceUrl } from "@/lib/video";
 import { cambioDeHorario } from "@/lib/citacion-correo";
-import { correoCoordinacionCitaciones } from "@/lib/reuniones";
+import { destinatariosReunion } from "@/lib/reuniones";
 import {
   isGoogleCalendarConfigured,
   createCalendarMeetEvent,
@@ -61,7 +61,7 @@ export async function POST(request: Request) {
     prisma.concertacionFuncion.findUnique({ where: { userId: sesion.id } }),
     prisma.user.findUnique({
       where: { id: sesion.id },
-      include: { ficha: { select: { instructor: { select: { email: true } } } } },
+      include: { ficha: { select: { instructor: { select: { email: true, correoCalendario: true } } } } },
     }),
     prisma.companyProfile.findUnique({ where: { userId: sesion.id } }),
   ]);
@@ -118,22 +118,22 @@ export async function POST(request: Request) {
   });
 
   const aprendizNombre = `${user.nombres} ${user.apellidos}`;
-  const coordinadorEmail = correoCoordinacionCitaciones();
-  // El instructor de la ficha valora el Momento 1, así que también recibe la citación y sus
-  // reprogramaciones, igual que en los Momentos 2 y 3 (decisión de Coordinación, 14 sep 2026).
-  const instructorEmail = user.ficha?.instructor?.email ?? null;
-  const attendees = Array.from(
-    new Set(
-      [coordinadorEmail, instructorEmail, user.email, companyProfile.correoCoformador].filter(
-        (e): e is string => Boolean(e),
-      ),
-    ),
-  );
+  // Coordinación, el instructor de la ficha (valora el Momento 1, decisión de Coordinación del 14
+  // sep 2026), el aprendiz y el coformador, depurados como en el resto de reuniones (7 dic 2026).
+  const attendees = destinatariosReunion({
+    tipo: "CONCERTACION",
+    aprendizEmail: user.email,
+    instructorEmail: user.ficha?.instructor?.email,
+    instructorCorreoCalendario: user.ficha?.instructor?.correoCalendario,
+    coformadorEmail: companyProfile.correoCoformador,
+  });
 
   let videollamadaUrl: string | null = null;
   // Si Google falla al reprogramar se conserva el id del evento que ya existía: perderlo haría que
   // la siguiente vez se creara un evento nuevo y el viejo quedara huérfano en el calendario.
   let googleEventId: string | null = existing?.googleEventId ?? null;
+  // Google creó o movió el evento en esta petición: su invitación reemplaza al .ics del correo.
+  let invitacionGoogle = false;
 
   // Mismo criterio que en los Momentos 2 y 3: Google Calendar solo resuelve el enlace de Meet. Si
   // falla (token vencido, API caída), la reunión ya quedó guardada y no debe perderse: se cae al
@@ -154,6 +154,7 @@ export async function POST(request: Request) {
         : await createCalendarMeetEvent(eventInput);
       videollamadaUrl = result.meetLink ?? result.eventLink ?? null;
       googleEventId = result.eventId;
+      invitacionGoogle = Boolean(result.eventId);
     } catch (err) {
       console.error("[concertacion] No se pudo crear/actualizar el evento de Google Calendar:", err);
     }
@@ -175,6 +176,7 @@ export async function POST(request: Request) {
       horaFin,
       videollamadaUrl,
       anterior: cambioDeHorario(anterior, { fecha, horaInicio, horaFin }),
+      invitacionGoogle,
     });
   } catch (err) {
     console.error("[concertacion] No se pudo enviar el correo de citación:", err);

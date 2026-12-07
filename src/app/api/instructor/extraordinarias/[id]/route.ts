@@ -6,6 +6,7 @@ import { fechaEnColombia } from "@/lib/plazos-institucionales";
 import { getVideoConferenceUrl } from "@/lib/video";
 import { isGoogleCalendarConfigured, createCalendarMeetEvent } from "@/lib/google-calendar";
 import { sendCitacionEmail, sendRechazoExtraordinariaEmail } from "@/lib/mailer";
+import { destinatariosReunion } from "@/lib/reuniones";
 
 const TITULO = "Reunión extraordinaria";
 
@@ -43,7 +44,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
           nombres: true,
           apellidos: true,
           email: true,
-          ficha: { select: { instructorId: true, instructor: { select: { email: true } } } },
+          ficha: { select: { instructorId: true, instructor: { select: { email: true, correoCalendario: true } } } },
           companyProfile: { select: { correoCoformador: true } },
         },
       },
@@ -111,11 +112,15 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     );
   }
 
-  const destinatarios = [
-    existing.user.ficha?.instructor?.email,
-    existing.user.email,
-    existing.user.companyProfile?.correoCoformador,
-  ].filter((e): e is string => Boolean(e));
+  // Misma lista depurada que al reprogramar y en el recordatorio (7 dic 2026): sin repetidos y sin
+  // direcciones mal escritas, que hacían rechazar el evento de Google y dejaban la reunión sin Meet.
+  const destinatarios = destinatariosReunion({
+    tipo: "EVALUACION",
+    aprendizEmail: existing.user.email,
+    instructorEmail: existing.user.ficha?.instructor?.email,
+    instructorCorreoCalendario: existing.user.ficha?.instructor?.correoCalendario,
+    coformadorEmail: existing.user.companyProfile?.correoCoformador,
+  });
 
   // Mismo criterio que en los Momentos: Google Calendar solo resuelve el enlace de Meet; si falla,
   // se cae al enlace de respaldo y la aprobación sigue adelante.
@@ -162,6 +167,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       ...horario,
       videollamadaUrl,
       detalle: existing.motivoExtraordinario,
+      invitacionGoogle: Boolean(googleEventId),
     });
   } catch (err) {
     console.error("[extraordinarias] No se pudo enviar la citación:", err);

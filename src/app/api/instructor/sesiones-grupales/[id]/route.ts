@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { SesionGrupalSchema, cancelarSesion, enviarCorreos, guardarSesion } from "@/lib/sesiones-grupales";
 
 async function instructorDe(id: string) {
-  return prisma.user.findUnique({ where: { id }, select: { id: true, email: true } });
+  return prisma.user.findUnique({ where: { id }, select: { id: true, email: true, correoCalendario: true } });
 }
 
 // Cambia fecha, franja, modalidad, lugar o convocados de una sesión que no ha empezado.

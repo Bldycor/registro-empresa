@@ -166,6 +166,7 @@ export async function sendCitacionEmail({
   detalle = null,
   reprogramadaPor = null,
   motivoCambio = null,
+  invitacionGoogle = false,
 }: {
   reunionId: string;
   titulo?: string;
@@ -187,6 +188,10 @@ export async function sendCitacionEmail({
   // Al reprogramar desde el panel del instructor: quién la movió y por qué.
   reprogramadaPor?: string | null;
   motivoCambio?: string | null;
+  // true cuando Google Calendar ya creó o movió el evento en esta misma petición: Google envía su
+  // invitación a los mismos destinatarios, así que el correo sale sin el .ics para que nadie vea
+  // la reunión dos veces en su calendario.
+  invitacionGoogle?: boolean;
 }) {
   const from = process.env.EMAIL_FROM || "no-responder@registro-empresa.local";
   const to = Array.from(new Set(destinatarios.filter(Boolean)));
@@ -202,26 +207,29 @@ export async function sendCitacionEmail({
     detalle,
     reprogramadaPor,
     motivoCambio,
+    invitacion: invitacionGoogle ? "GOOGLE" : "ADJUNTA",
   });
 
   // La invitación de calendario es un complemento del correo, no una condición para enviarlo: si
   // no se puede armar, la citación sale igual, sin el adjunto. Antes, un fallo al armar el .ics
   // tumbaba el envío completo y nadie recibía la citación.
   let icsContent: string | null = null;
-  try {
-    icsContent = await buildIcsEvent(
-      atributosInvitacion({
-        reunionId,
-        titulo,
-        aprendizNombre,
-        horario,
-        videollamadaUrl,
-        organizador: { name: "Registro Empresa", email: direccionDesnuda(from) },
-        asistentes: to,
-      }),
-    );
-  } catch (err) {
-    console.error("[mailer] No se pudo armar la invitación de calendario; se envía sin adjunto:", err);
+  if (!invitacionGoogle) {
+    try {
+      icsContent = await buildIcsEvent(
+        atributosInvitacion({
+          reunionId,
+          titulo,
+          aprendizNombre,
+          horario,
+          videollamadaUrl,
+          organizador: { name: "Registro Empresa", email: direccionDesnuda(from) },
+          asistentes: to,
+        }),
+      );
+    } catch (err) {
+      console.error("[mailer] No se pudo armar la invitación de calendario; se envía sin adjunto:", err);
+    }
   }
 
   const transporter = await getTransporter();

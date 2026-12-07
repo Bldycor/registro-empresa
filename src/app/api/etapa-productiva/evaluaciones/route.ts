@@ -9,7 +9,7 @@ import { rangesOverlap } from "@/lib/time";
 import { sendCitacionEmail } from "@/lib/mailer";
 import { getVideoConferenceUrl } from "@/lib/video";
 import { cambioDeHorario } from "@/lib/citacion-correo";
-import { ocupaFranja } from "@/lib/reuniones";
+import { destinatariosReunion, ocupaFranja } from "@/lib/reuniones";
 import {
   isGoogleCalendarConfigured,
   createCalendarMeetEvent,
@@ -84,7 +84,7 @@ export async function POST(request: Request) {
         nombres: true,
         apellidos: true,
         email: true,
-        ficha: { select: { instructorId: true, instructor: { select: { email: true } } } },
+        ficha: { select: { instructorId: true, instructor: { select: { email: true, correoCalendario: true } } } },
         companyProfile: { select: { correoCoformador: true } },
       },
     }),
@@ -191,14 +191,20 @@ export async function POST(request: Request) {
 
   const aprendizNombre = `${user.nombres} ${user.apellidos}`;
   const titulo = d.numero === 2 ? "Evaluación de seguimiento (Momento 2)" : "Evaluación de cierre (Momento 3)";
-  const destinatarios = [instructorEmail, user.email, user.companyProfile?.correoCoformador].filter(
-    (v): v is string => Boolean(v)
-  );
+  const destinatarios = destinatariosReunion({
+    tipo: "EVALUACION",
+    aprendizEmail: user.email,
+    instructorEmail,
+    instructorCorreoCalendario: user.ficha?.instructor?.correoCalendario,
+    coformadorEmail: user.companyProfile?.correoCoformador,
+  });
 
   let videollamadaUrl: string | null = null;
   // Si Google falla al reprogramar se conserva el id del evento que ya existía: antes se
   // sobrescribía con null, y la siguiente vez se creaba un evento nuevo dejando el viejo huérfano.
   let googleEventId: string | null = existing?.googleEventId ?? null;
+  // Google creó o movió el evento en esta petición: su invitación reemplaza al .ics del correo.
+  let invitacionGoogle = false;
 
   // El evento de Google Calendar (si está configurado) solo resuelve el enlace de Meet — ya no es
   // el único canal de notificación: si falla (token expirado, API caída), la reunión ya quedó
@@ -219,6 +225,7 @@ export async function POST(request: Request) {
         : await createCalendarMeetEvent(eventInput);
       videollamadaUrl = result.meetLink ?? result.eventLink ?? null;
       googleEventId = result.eventId;
+      invitacionGoogle = Boolean(result.eventId);
     } catch (err) {
       console.error("[evaluaciones] No se pudo crear/actualizar el evento de Google Calendar:", err);
     }
@@ -246,6 +253,7 @@ export async function POST(request: Request) {
         horaInicio: d.horaInicio,
         horaFin: d.horaFin,
       }),
+      invitacionGoogle,
     });
   } catch (err) {
     console.error("[evaluaciones] No se pudo enviar el correo de citación:", err);

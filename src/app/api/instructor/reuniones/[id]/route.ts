@@ -24,7 +24,7 @@ const APRENDIZ_SELECT = {
   nombres: true,
   apellidos: true,
   email: true,
-  ficha: { select: { instructorId: true, instructor: { select: { email: true } } } },
+  ficha: { select: { instructorId: true, instructor: { select: { email: true, correoCalendario: true } } } },
   companyProfile: { select: { correoCoformador: true } },
 } as const;
 
@@ -133,6 +133,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     tipo: d.tipo,
     aprendizEmail: reunion.user.email,
     instructorEmail: reunion.user.ficha?.instructor?.email,
+    instructorCorreoCalendario: reunion.user.ficha?.instructor?.correoCalendario,
     coformadorEmail: reunion.user.companyProfile?.correoCoformador,
   });
 
@@ -141,6 +142,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   // todos en vez de cambiarlo por uno de respaldo.
   let meetLink: string | null = null;
   let googleEventId = reunion.googleEventId;
+  // Google creó o movió el evento en esta petición: su invitación ya lleva el cambio.
+  let invitacionGoogle = false;
   if (isGoogleCalendarConfigured()) {
     const evento = {
       summary: `${titulo} - ${aprendizNombre}`,
@@ -154,6 +157,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         : await createCalendarMeetEvent(evento);
       meetLink = r.meetLink ?? r.eventLink ?? null;
       googleEventId = r.eventId ?? googleEventId;
+      invitacionGoogle = Boolean(r.eventId);
     } catch (err) {
       console.error("[reuniones] No se pudo actualizar el evento de Google Calendar:", err);
     }
@@ -186,6 +190,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       detalle: reunion.motivoExtraordinario,
       reprogramadaPor: `${user.nombres} ${user.apellidos} (instructor)`,
       motivoCambio: d.motivo?.trim() || null,
+      invitacionGoogle,
     });
   } catch (err) {
     console.error("[reuniones] No se pudo enviar el aviso de reprogramación:", err);

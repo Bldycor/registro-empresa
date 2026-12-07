@@ -63,8 +63,20 @@ export function componerCitacion(p: {
   // Solo al reprogramar: quién movió la reunión y por qué, cuando no fue el aprendiz.
   reprogramadaPor?: string | null;
   motivoCambio?: string | null;
+  // Dónde llega el evento de calendario: adjunto a este correo (.ics) o aparte, en la invitación
+  // que envía Google Calendar. Nunca por las dos vías: con UID distintos, el calendario de cada
+  // destinatario mostraba la reunión dos veces (7 dic 2026).
+  invitacion?: "ADJUNTA" | "GOOGLE";
 }): { subject: string; text: string; html: string } {
   const tituloMin = p.titulo.toLowerCase();
+  const porGoogle = p.invitacion === "GOOGLE";
+  const notaCalendario = p.anterior
+    ? porGoogle
+      ? "Google Calendar ya movió el evento en tu calendario; la invitación de Google trae el cambio."
+      : "La invitación de calendario adjunta reemplaza a la anterior."
+    : porGoogle
+      ? "La invitación de calendario te llega aparte, desde Google Calendar."
+      : "Esta invitación se agregó también como evento de calendario adjunto.";
 
   if (p.anterior) {
     const extras: [string, string][] = [
@@ -85,7 +97,7 @@ export function componerCitacion(p: {
         `Aprendiz: ${p.aprendizNombre}`,
         ...extras.map(([k, v]) => `${k}: ${v}`),
         "",
-        "La invitación de calendario adjunta reemplaza a la anterior.",
+        notaCalendario,
       ].join("\n"),
       html: [
         `<p>La <strong>videollamada</strong> de ${escaparHtml(tituloMin)} (etapa productiva) <strong>cambió de fecha u hora</strong>.</p>`,
@@ -96,7 +108,7 @@ export function componerCitacion(p: {
         `<p><a href="${escaparHtml(p.videollamadaUrl)}">Unirse a la videollamada</a></p>`,
         `<p><strong>Aprendiz:</strong> ${escaparHtml(p.aprendizNombre)}</p>`,
         ...extras.map(([k, v]) => `<p><strong>${k}:</strong> ${escaparHtml(v)}</p>`),
-        "<p>La invitación de calendario adjunta reemplaza a la anterior.</p>",
+        `<p>${notaCalendario}</p>`,
       ].join("\n"),
     };
   }
@@ -112,6 +124,8 @@ export function componerCitacion(p: {
       `Fecha: ${fechaLegible(p.horario.fecha)}`,
       `Hora: ${p.horario.horaInicio} - ${p.horario.horaFin}`,
       ...(p.detalle ? [`Motivo: ${p.detalle}`] : []),
+      "",
+      notaCalendario,
     ].join("\n"),
     html: [
       `<p>Se ha agendado una <strong>videollamada</strong> de ${escaparHtml(tituloMin)} (etapa productiva).</p>`,
@@ -122,7 +136,7 @@ export function componerCitacion(p: {
       `<li><strong>Hora:</strong> ${p.horario.horaInicio} - ${p.horario.horaFin}</li>`,
       ...(p.detalle ? [`<li><strong>Motivo:</strong> ${escaparHtml(p.detalle)}</li>`] : []),
       "</ul>",
-      "<p>Esta invitación se agregó también como evento de calendario adjunto.</p>",
+      `<p>${notaCalendario}</p>`,
     ].join("\n"),
   };
 }

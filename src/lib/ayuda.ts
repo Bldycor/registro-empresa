@@ -135,7 +135,7 @@ const INSTRUCTOR: GuiaRol = {
           opcion: "Reportes",
           que: "Métricas, cumplimiento por evidencia con la lista de aprendices en riesgo, y el listado por aprendiz. Filtras por ficha, instructor, empresa, estado y fechas, y descargas en Excel o en PDF.",
         },
-        { opcion: "Mi perfil", que: "Actualizas tus datos de contacto." },
+        { opcion: "Mi perfil", que: "Actualizas tus datos de contacto. Si usas Google y Microsoft (Outlook o Teams), escribe tu otro correo en «Otro correo para el calendario»: las citaciones llegan a los dos calendarios con el mismo enlace." },
       ],
     },
   ],

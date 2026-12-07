@@ -286,7 +286,7 @@ type Resultado =
 
 // Crea la sesión o la actualiza (fecha, franja, modalidad, lugar y convocados).
 export async function guardarSesion(
-  instructor: { id: string; email: string },
+  instructor: { id: string; email: string; correoCalendario?: string | null },
   d: SesionGrupalInput,
   sesionId?: string,
 ): Promise<Resultado> {
@@ -359,7 +359,8 @@ export async function guardarSesion(
       });
 
   // Enlace: solo en la virtual. Si pasa a presencial, se cancela el evento de Google.
-  const internos = limpios([instructor.email, d.momento === 1 ? correoCoordinacionCitaciones() : null]);
+  // Con el segundo correo del instructor, si lo tiene (7 dic 2026): la sesión llega a sus dos calendarios.
+  const internos = limpios([instructor.email, instructor.correoCalendario, d.momento === 1 ? correoCoordinacionCitaciones() : null]);
   let videollamadaUrl: string | null = null;
   let googleEventId: string | null = sesion.googleEventId;
   if (d.modalidad === "VIRTUAL") {
@@ -417,7 +418,7 @@ export async function guardarSesion(
 }
 
 // Cancela la sesión: los convocados quedan sin agendar (ver `liberar`) y les llega el aviso.
-export async function cancelarSesion(instructor: { id: string; email: string }, sesionId: string): Promise<Resultado> {
+export async function cancelarSesion(instructor: { id: string; email: string; correoCalendario?: string | null }, sesionId: string): Promise<Resultado> {
   const s = await prisma.sesionGrupal.findUnique({
     where: { id: sesionId },
     include: { concertaciones: { select: { userId: true } }, evaluaciones: { select: { userId: true } } },
@@ -444,7 +445,7 @@ export async function cancelarSesion(instructor: { id: string; email: string }, 
   const aprendices = await datosAprendices(convocados);
   const envios: Envio[] = [
     {
-      destinatarios: limpios([instructor.email, momento === 1 ? correoCoordinacionCitaciones() : null]),
+      destinatarios: limpios([instructor.email, instructor.correoCalendario, momento === 1 ? correoCoordinacionCitaciones() : null]),
       correo: componerSesionGrupal({ sesion, para: "INSTRUCTOR", convocados: aprendices.map((a) => a.nombre), cancelada: true }),
       cancelada: true,
     },

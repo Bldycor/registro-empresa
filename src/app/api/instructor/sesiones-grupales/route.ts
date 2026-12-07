@@ -22,7 +22,7 @@ export async function POST(request: Request) {
   if (!user) return response;
   const parsed = SesionGrupalSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: parsed.error.flatten().fieldErrors }, { status: 400 });
-  const instructor = await prisma.user.findUnique({ where: { id: user.id }, select: { id: true, email: true } });
+  const instructor = await prisma.user.findUnique({ where: { id: user.id }, select: { id: true, email: true, correoCalendario: true } });
   if (!instructor) return NextResponse.json({ error: { _root: ["Usuario no encontrado."] } }, { status: 404 });
 
   const r = await guardarSesion(instructor, parsed.data);

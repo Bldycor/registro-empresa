@@ -23,9 +23,12 @@ type PersonalData = {
 export function PersonalDataForm({
   initialData,
   codigoFichaLabel = "Código de ficha",
+  correoCalendario: correoCalendarioInicial,
 }: {
   initialData: PersonalData;
   codigoFichaLabel?: string;
+  // Solo el perfil del instructor lo pasa (7 dic 2026): sin él, el campo no aparece.
+  correoCalendario?: string;
 }) {
   const router = useRouter();
   const { update } = useSession();
@@ -33,6 +36,9 @@ export function PersonalDataForm({
   const [serverError, setServerError] = useState<string | null>(null);
   const [ubicacion, setUbicacion] = useState({ departamento: initialData.departamento ?? "", ciudad: initialData.ciudad ?? "" });
   const [erroresUbicacion, setErroresUbicacion] = useState<{ departamento?: string; ciudad?: string }>({});
+  const conCorreoCalendario = correoCalendarioInicial !== undefined;
+  const [correoCalendario, setCorreoCalendario] = useState(correoCalendarioInicial ?? "");
+  const [errorCorreoCalendario, setErrorCorreoCalendario] = useState<string | null>(null);
 
   const {
     register,
@@ -61,17 +67,20 @@ export function PersonalDataForm({
     setSaved(false);
     setServerError(null);
     setErroresUbicacion({});
+    setErrorCorreoCalendario(null);
 
     const res = await fetch("/api/account", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...values, ...ubicacion }),
+      body: JSON.stringify({ ...values, ...ubicacion, ...(conCorreoCalendario ? { correoCalendario } : {}) }),
     });
 
     if (!res.ok) {
       const data = await res.json();
       if (data.error?.email) {
         setError("email", { message: data.error.email[0] });
+      } else if (data.error?.correoCalendario) {
+        setErrorCorreoCalendario(data.error.correoCalendario[0]);
       } else if (data.error?.departamento || data.error?.ciudad) {
         setErroresUbicacion({ departamento: data.error.departamento?.[0], ciudad: data.error.ciudad?.[0] });
       } else {
@@ -106,6 +115,23 @@ export function PersonalDataForm({
         <Field label="Correo electrónico" error={errors.email?.message}>
           <input type="email" {...register("email")} className={inputClass} />
         </Field>
+
+        {conCorreoCalendario && (
+          <Field label="Otro correo para el calendario (opcional)" error={errorCorreoCalendario ?? undefined}>
+            <input
+              type="email"
+              value={correoCalendario}
+              onChange={(e) => setCorreoCalendario(e.target.value)}
+              placeholder="Ej.: tu correo de Outlook si el principal es de Gmail"
+              className={inputClass}
+            />
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              Si usas Google y Microsoft (Outlook o Teams), escribe aquí el otro correo. Las citaciones, sus
+              cambios y los recordatorios llegarán a los dos, para que la reunión aparezca en ambos
+              calendarios con el mismo enlace de videollamada.
+            </p>
+          </Field>
+        )}
 
         <Field label="Celular" error={errors.celular?.message}>
           <input {...register("celular")} className={inputClass} />
