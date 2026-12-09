@@ -1,8 +1,8 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { variableCategoria } from "@/lib/evaluacion-variables";
 import { prisma } from "@/lib/prisma";
 import { requireApiUser } from "@/lib/auth-guards";
-import { datosFirma, huellaArchivo } from "@/lib/firma-aval";
+import { copiaSellada, datosFirma, huellaArchivo } from "@/lib/firma-aval";
 import { declaracionFirma, MENSAJE_FALTA_DECLARACION } from "@/lib/firma-aval-texto";
 import { EvaluacionRubricaSchema } from "@/lib/validations";
 import { momentoAnteriorEvaluado } from "@/lib/orden-momentos";
@@ -171,6 +171,12 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     }),
     ...(firma ? [prisma.firmaAval.create({ data: firma })] : []),
   ]);
+  // Huella de la copia sellada, después de responder: así un PDF sellado se puede verificar en
+  // /verificar aunque nadie lo haya descargado todavía (9 dic 2026). Si falla, se calcula al descargarla.
+  if (firma?.archivoUrl) {
+    const origen = new URL(request.url).origin;
+    after(() => copiaSellada(firma.codigo, origen).then(() => undefined).catch(() => undefined));
+  }
 
   const evaluacion = await prisma.evaluacion.findUnique({
     where: { id },

@@ -14,6 +14,22 @@ export function ConstanciaFirmaLinea({ firma }: { firma: ConstanciaFirma | null 
       {!firma.conHuella && (
         <span className="text-amber-700 dark:text-amber-400">(sin huella del formato: no había archivo o no se pudo leer)</span>
       )}
+      {/* Copia sellada y verificación (9 dic 2026). No salen al imprimir: el código ya va en el texto. */}
+      <span className="flex flex-wrap gap-x-3 print:hidden">
+        {firma.conArchivo && (
+          <a href={`/api/firma/${firma.codigo}/sellado`} className="font-medium text-emerald-700 underline dark:text-emerald-500">
+            Descargar copia sellada
+          </a>
+        )}
+        <a
+          href={`/verificar/${firma.codigo}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-medium text-emerald-700 underline dark:text-emerald-500"
+        >
+          Verificar
+        </a>
+      </span>
     </p>
   );
 }

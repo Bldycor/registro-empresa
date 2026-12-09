@@ -24,6 +24,8 @@ export type ConstanciaFirma = {
   firmadoEn: string; // ISO
   codigo: string;
   conHuella: boolean;
+  // Hay formato adjunto: se puede descargar la copia sellada (9 dic 2026).
+  conArchivo?: boolean;
 };
 
 // La constancia que se ve en Evaluaciones y en el expediente. Sin cédula ni IP: esos datos quedan
@@ -41,3 +43,35 @@ export function textoConstancia(f: ConstanciaFirma): string {
 }
 
 export const TEXTO_SIN_FIRMA = "Avalado antes de la firma electrónica: sin constancia en SEPA.";
+
+// --- Verificación pública (9 dic 2026) ---------------------------------------------------------
+// La página /verificar se abre sin sesión: muestra lo mínimo para comprobar el documento (decisión
+// del usuario, Ley 1581). Del aprendiz, solo sus iniciales; nada de cédulas, IP ni correos.
+
+export function iniciales(nombre: string): string {
+  return nombre
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((p) => `${p[0].toLocaleUpperCase("es-CO")}.`)
+    .join(" ");
+}
+
+export type VerificacionPublica = {
+  codigo: string;
+  momento: number;
+  ficha: string | null;
+  aprendizIniciales: string;
+  firmante: string;
+  firmadoEn: string; // ISO
+  // Huellas con las que se compara un archivo: el original firmado y la copia sellada.
+  huellaOriginal: string | null;
+  huellaSellada: string | null;
+};
+
+export const HUELLA_VALIDA = /^[0-9a-f]{64}$/;
+
+// El código se acepta con o sin guiones y en minúsculas: «9944c65de272» → «9944-C65D-E272».
+export function normalizarCodigo(texto: string): string | null {
+  const limpio = texto.replace(/[^0-9a-f]/gi, "").toUpperCase();
+  return limpio.length === 12 ? formatoCodigo(limpio) : null;
+}

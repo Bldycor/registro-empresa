@@ -1379,8 +1379,13 @@ model FirmaAval {
   ip             String?
   navegador      String?
   firmadoEn      DateTime @default(now())
+  // Huella de la copia sellada (9 dic 2026): el PDF original con una hoja final de constancia y
+  // el código en el pie. Se genera igual cada vez, así que su huella sirve para verificarla.
+  selladoSha256  String?
 
   @@index([concertacionId])
   @@index([evaluacionId])
   @@index([aprendizId])
+  @@index([archivoSha256])
+  @@index([selladoSha256])
 }
