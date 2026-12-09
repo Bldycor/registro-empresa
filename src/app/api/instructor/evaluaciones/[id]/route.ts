@@ -9,7 +9,7 @@ import { momentoAnteriorEvaluado } from "@/lib/orden-momentos";
 
 // El instructor registra la evaluación: rúbrica de 13 variables + retroalimentación y, en el
 // Momento 3, el juicio final. "Guardar borrador" deja todo editable (estado PENDIENTE);
-// "Finalizar evaluación" la cierra (estado APROBADA, con quién y cuándo) y exige la rúbrica
+// "Avalar y firmar" la cierra (estado APROBADA, con quién y cuándo) y exige la rúbrica
 // completa — a partir de ahí el aprendiz ya no puede reagendar la reunión.
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { user, response } = await requireApiUser(["INSTRUCTOR"]);

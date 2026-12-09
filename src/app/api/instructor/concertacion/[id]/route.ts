@@ -8,7 +8,7 @@ import { declaracionFirma, MENSAJE_FALTA_DECLARACION } from "@/lib/firma-aval-te
 
 // El instructor valora el Momento 1 (Concertación): 6 variables sobre la calidad de la
 // planeación acordada. Mismo patrón que la evaluación de Momentos 2/3 — "Guardar borrador" deja
-// todo editable (estado PENDIENTE); "Finalizar valoración" la cierra (estado APROBADA) y exige
+// todo editable (estado PENDIENTE); "Avalar y firmar" la cierra (estado APROBADA) y exige
 // las 6 variables valoradas. Usa upsert por variable porque, a diferencia de `EvaluacionVariable`,
 // las filas de `ConcertacionVariable` no se precrean al agendar la cita.
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
