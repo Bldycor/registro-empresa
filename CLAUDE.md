@@ -251,6 +251,15 @@ docs/                             # requisitos y plan
 - **Página Formatos** (ver «Plantillas oficiales»).
 - Pruebas en `tests/victorias-rapidas.test.mjs`. Probado en local sobre PGlite con el caso de entrenamiento.
 
+**Firma electrónica de aval** (8 dic 2026, decisiones del usuario; modelo `FirmaAval`, migración `20261208120000_firma_aval`; `src/lib/firma-aval.ts`, textos puros en `src/lib/firma-aval-texto.ts`, vista `src/components/constancia-firma.tsx`):
+- **Solo los tres Momentos** (Concertación y Momentos 2 y 3). Las demás evidencias se avalan como siempre.
+- **Complementa la firma a mano** del GFPI-F-023, no la reemplaza: el PDF firmado sigue siendo el soporte.
+- Para finalizar, el instructor marca la **casilla de declaración** («Declaro que revisé el Momento N de … y lo avalo con mi firma electrónica…») y el botón dice «Avalar y firmar». Sin la casilla, la pantalla no deja y el servidor responde 400 (`firmaDeclarada` en los esquemas de rúbrica). Guardar sin finalizar no la pide.
+- En la misma transacción del aval se crea la constancia: firmante (nombre y cédula leídos de la base), texto declarado, fecha y hora (la misma de `fechaAval`), IP, navegador, la **huella SHA-256 del PDF adjunto** (descarga con tope de 10 s; si falla, la constancia queda sin huella y la pantalla lo avisa en ámbar) y un **código de verificación** XXXX-XXXX-XXXX derivado de esos datos. Sin llaves foráneas, como la auditoría.
+- **Un momento avalado y firmado ya no se cambia**: el instructor recibe 409 si intenta editarlo.
+- La constancia («Firmado electrónicamente por … el … · Código …») se ve en Evaluaciones y en el expediente. Los momentos avalados antes del 8 dic 2026 **quedan sin firma** y dicen «Avalado antes de la firma electrónica: sin constancia en SEPA».
+- Pruebas en `tests/firma-aval.test.mjs`. Probado en local sobre PGlite con el caso de entrenamiento (huella igual a `shasum` del PDF, 409, expediente). **En producción hay que aplicar la migración antes de desplegar**, con la conexión directa de Neon.
+
 ## Roadmap
 
 El detalle está en `docs/PLAN-IMPLEMENTACION.md`. De la guía GFPI-G-040 no queda nada pendiente: el plan de mejoramiento (§9.4) se construyó el 28 de septiembre de 2026 con las reglas del Acuerdo 009.

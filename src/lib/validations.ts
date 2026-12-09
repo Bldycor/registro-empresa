@@ -1011,6 +1011,8 @@ export const EvaluacionRubricaSchema = z.object({
   // solo en el Momento 3. Lo sabe el instructor, no el aprendiz.
   numeroVisitas: z.number().int().min(0).max(99).nullable().optional(),
   finalizar: z.boolean(),
+  // Firma electrónica de aval (8 dic 2026): obligatoria al finalizar. Ver src/lib/firma-aval.ts.
+  firmaDeclarada: z.boolean().optional(),
 });
 
 export type EvaluacionRubricaInput = z.infer<typeof EvaluacionRubricaSchema>;
@@ -1036,6 +1038,8 @@ export const ConcertacionRubricaSchema = z.object({
   competenciasDesarrollar: z.string().trim().nullable().optional(),
   resultadosAprendizaje: z.string().trim().nullable().optional(),
   finalizar: z.boolean(),
+  // Firma electrónica de aval (8 dic 2026): obligatoria al finalizar. Ver src/lib/firma-aval.ts.
+  firmaDeclarada: z.boolean().optional(),
 });
 
 export type ConcertacionRubricaInput = z.infer<typeof ConcertacionRubricaSchema>;

@@ -1,5 +1,7 @@
 "use client";
 
+import { ConstanciaFirmaLinea } from "@/components/constancia-firma";
+import { declaracionFirma, MENSAJE_FALTA_DECLARACION, type ConstanciaFirma } from "@/lib/firma-aval-texto";
 import { useEffect, useState } from "react";
 import { StatBadge } from "@/components/stat-badge";
 import { AvisoAprendiz, type LineaEntrega } from "@/components/aviso-aprendiz";
@@ -54,6 +56,8 @@ type Evaluacion = {
   // Formato GFPI-F-023 del momento, firmado y subido por el aprendiz.
   archivoUrl?: string | null;
   numeroVisitas?: number | null;
+  // Firma electrónica de aval (8 dic 2026); null en los avalados antes de la función.
+  firma?: ConstanciaFirma | null;
   user: {
     id: string;
     nombres: string;
@@ -370,6 +374,7 @@ function RubricaForm({ evaluacion, onSaved }: { evaluacion: Evaluacion; onSaved:
     evaluacion.numeroVisitas != null ? String(evaluacion.numeroVisitas) : "",
   );
   const [loading, setLoading] = useState<"borrador" | "finalizar" | null>(null);
+  const [firmaDeclarada, setFirmaDeclarada] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const esConcertacion = evaluacion.tipo === "CONCERTACION";
@@ -450,6 +455,7 @@ function RubricaForm({ evaluacion, onSaved }: { evaluacion: Evaluacion; onSaved:
               numeroVisitas: numeroVisitas.trim() === "" ? null : Number(numeroVisitas),
             }),
         finalizar,
+        firmaDeclarada: finalizar && firmaDeclarada,
       }),
     });
 
@@ -624,14 +630,30 @@ function RubricaForm({ evaluacion, onSaved }: { evaluacion: Evaluacion; onSaved:
       {error && <p className="text-sm text-red-600">{error}</p>}
 
       {!bloqueado ? (
-        <div className="flex gap-3 border-t border-zinc-100 pt-4 dark:border-zinc-800">
+        <div className="flex flex-col gap-3 border-t border-zinc-100 pt-4 dark:border-zinc-800">
+        <label className="flex items-start gap-2 text-sm text-zinc-700 dark:text-zinc-300">
+          <input
+            type="checkbox"
+            checked={firmaDeclarada}
+            onChange={(e) => setFirmaDeclarada(e.target.checked)}
+            className="mt-0.5 accent-sena"
+          />
+          <span>
+            {declaracionFirma(evaluacion.numero, `${evaluacion.user.nombres} ${evaluacion.user.apellidos}`.trim())}{" "}
+            <span className="text-zinc-500 dark:text-zinc-400">
+              Al avalar ya no se podrá editar. SEPA guarda la fecha, la hora y la huella del formato adjunto.
+            </span>
+          </span>
+        </label>
+        <div className="flex gap-3">
           <button
             type="button"
             onClick={() => guardar(true)}
-            disabled={loading !== null}
+            disabled={loading !== null || !firmaDeclarada}
+            title={firmaDeclarada ? undefined : MENSAJE_FALTA_DECLARACION}
             className="rounded-md bg-sena px-4 py-2 text-sm font-medium text-white hover:bg-sena-oscuro disabled:opacity-50 dark:bg-sena dark:text-white"
           >
-            {loading === "finalizar" ? "Finalizando..." : esConcertacion ? "Finalizar valoración" : "Finalizar evaluación"}
+            {loading === "finalizar" ? "Firmando..." : "Avalar y firmar"}
           </button>
           <button
             type="button"
@@ -642,11 +664,15 @@ function RubricaForm({ evaluacion, onSaved }: { evaluacion: Evaluacion; onSaved:
             {loading === "borrador" ? "Guardando..." : "Guardar borrador"}
           </button>
         </div>
+        </div>
       ) : (
-        <p className="text-sm text-emerald-700 dark:text-emerald-500">
-          {esConcertacion ? "Valoración finalizada" : "Evaluación finalizada"} — ya no se puede
-          editar.
-        </p>
+        <div className="flex flex-col gap-1">
+          <p className="text-sm text-emerald-700 dark:text-emerald-500">
+            {esConcertacion ? "Valoración finalizada" : "Evaluación finalizada"} — ya no se puede
+            editar.
+          </p>
+          <ConstanciaFirmaLinea firma={evaluacion.firma ?? null} />
+        </div>
       )}
     </div>
   );

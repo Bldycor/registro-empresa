@@ -1,3 +1,4 @@
+import { constanciasVigentes } from "@/lib/firma-aval";
 import { prisma } from "@/lib/prisma";
 import { calcularSeguimiento } from "@/lib/seguimiento-evidencias";
 import { advertenciaPlazoCulminacion, plazoMaximoCulminacion } from "@/lib/plazo-culminacion";
@@ -86,6 +87,7 @@ export async function cargarExpediente(userId: string) {
       },
       concertacionFuncion: {
         select: {
+          id: true,
           fecha: true,
           horaInicio: true,
           horaFin: true,
@@ -265,7 +267,14 @@ export async function cargarExpediente(userId: string) {
     estado: a.estado,
   });
 
-  return { ...a, momentos, extraordinarias, checklist, plazoCulminacion, advertenciaPlazo };
+  // Firma electrónica de aval de los tres Momentos (8 dic 2026), por id del Momento.
+  const mapaFirmas = await constanciasVigentes({
+    concertaciones: a.concertacionFuncion ? [a.concertacionFuncion.id] : [],
+    evaluaciones: momentos.map((m) => m.id),
+  });
+  const firmas = Object.fromEntries(mapaFirmas);
+
+  return { ...a, momentos, extraordinarias, checklist, plazoCulminacion, advertenciaPlazo, firmas };
 }
 
 export type Expediente = NonNullable<Awaited<ReturnType<typeof cargarExpediente>>>;

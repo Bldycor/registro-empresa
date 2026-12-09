@@ -1354,3 +1354,33 @@ model SesionGrupal {
 
   @@index([instructorId, fecha])
 }
+
+// Firma electrónica de aval del instructor en los tres Momentos (8 dic 2026, decisiones del
+// usuario): al finalizar la valoración del Momento 1, 2 o 3, el instructor marca una declaración y
+// SEPA deja esta constancia —quién, cuándo, desde qué IP y navegador, y la huella SHA-256 del PDF
+// del formato que avaló—. **Complementa** la firma a mano del GFPI-F-023, no la reemplaza. Los
+// Momentos avalados antes de esta función quedan sin constancia. Sin llaves foráneas, como el rastro
+// de auditoría: la constancia sobrevive aunque se borre la cuenta o el registro. Si un Momento se
+// volviera a finalizar, la vigente es la más reciente. Lógica en `src/lib/firma-aval.ts`.
+model FirmaAval {
+  id             String   @id @default(cuid())
+  momento        Int // 1, 2 o 3
+  concertacionId String? // Momento 1 (ConcertacionFuncion)
+  evaluacionId   String? // Momentos 2 y 3 (Evaluacion)
+  aprendizId     String
+  firmanteId     String
+  // Copia de quién firmó, para que la constancia no cambie si después se edita la cuenta.
+  firmanteNombre String
+  firmanteCedula String
+  declaracion    String // El texto exacto que aceptó
+  archivoUrl     String? // El formato GFPI-F-023 que tenía el Momento al firmar
+  archivoSha256  String? // Su huella; vacía si no había archivo o no se pudo leer
+  codigo         String   @unique // Código de verificación (XXXX-XXXX-XXXX)
+  ip             String?
+  navegador      String?
+  firmadoEn      DateTime @default(now())
+
+  @@index([concertacionId])
+  @@index([evaluacionId])
+  @@index([aprendizId])
+}

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireApiUser } from "@/lib/auth-guards";
 import type { Prisma } from "@/generated/prisma/client";
+import { constanciasVigentes } from "@/lib/firma-aval";
 
 const EVALUACION_SELECT = {
   id: true,
@@ -113,5 +114,11 @@ export async function GET() {
     return +new Date(a.fecha) - +new Date(b.fecha);
   });
 
-  return NextResponse.json({ evaluaciones: items });
+  // Firma electrónica de aval (8 dic 2026): la constancia vigente de cada Momento, si la tiene.
+  const firmas = await constanciasVigentes({
+    concertaciones: concertaciones.map((c) => c.id),
+    evaluaciones: evaluaciones.map((e) => e.id),
+  });
+
+  return NextResponse.json({ evaluaciones: items.map((i) => ({ ...i, firma: firmas.get(i.id) ?? null })) });
 }

@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { variableCategoria } from "@/lib/evaluacion-variables";
 import { prisma } from "@/lib/prisma";
 import { requireApiUser } from "@/lib/auth-guards";
+import { datosFirma, huellaArchivo } from "@/lib/firma-aval";
+import { declaracionFirma, MENSAJE_FALTA_DECLARACION } from "@/lib/firma-aval-texto";
 import { EvaluacionRubricaSchema } from "@/lib/validations";
 import { momentoAnteriorEvaluado } from "@/lib/orden-momentos";
 
@@ -23,7 +25,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       userId: true,
       estado: true,
       esExtraordinario: true,
-      user: { select: { ficha: { select: { instructorId: true } } } },
+      archivoUrl: true,
+      user: { select: { nombres: true, apellidos: true, ficha: { select: { instructorId: true } } } },
     },
   });
   if (!existing) {
@@ -50,6 +53,14 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (existing.estado === "RECHAZADA") {
     return NextResponse.json(
       { error: { _root: ["Devolviste este momento: se valora cuando el aprendiz lo vuelva a agendar o reenvíe su formato."] } },
+      { status: 409 },
+    );
+  }
+
+  // Avalado y firmado, ya no se edita (8 dic 2026): cambiarlo dejaría la firma sobre otra cosa.
+  if (existing.estado === "APROBADA") {
+    return NextResponse.json(
+      { error: { _root: ["Este momento ya está avalado y firmado: no se puede cambiar."] } },
       { status: 409 },
     );
   }
@@ -107,6 +118,29 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     }
   }
 
+  // Firma electrónica de aval: la declaración es obligatoria al finalizar, y la constancia se
+  // guarda en la misma transacción que el aval.
+  if (d.finalizar && !d.firmaDeclarada) {
+    return NextResponse.json({ error: { _root: [MENSAJE_FALTA_DECLARACION] } }, { status: 400 });
+  }
+  const ahora = new Date();
+  const firma = d.finalizar
+    ? await datosFirma({
+        momento: existing.numero,
+        evaluacionId: id,
+        aprendizId: existing.userId,
+        firmante: await prisma.user.findUniqueOrThrow({
+          where: { id: user.id },
+          select: { id: true, nombres: true, apellidos: true, cedula: true },
+        }),
+        declaracion: declaracionFirma(existing.numero, `${existing.user.nombres} ${existing.user.apellidos}`.trim()),
+        archivoUrl: existing.archivoUrl,
+        archivoSha256: await huellaArchivo(existing.archivoUrl),
+        firmadoEn: ahora,
+        navegador: request.headers.get("user-agent"),
+      })
+    : null;
+
   await prisma.$transaction([
     ...d.variables.map((v) =>
       // upsert: un momento registrado sin sus filas de rúbrica (pasaba con los que el aprendiz
@@ -132,9 +166,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         numeroVisitas: d.numeroVisitas ?? null,
         estado: d.finalizar ? "APROBADA" : "PENDIENTE",
         avaladoPorId: d.finalizar ? user.id : null,
-        fechaAval: d.finalizar ? new Date() : null,
+        fechaAval: d.finalizar ? ahora : null,
       },
     }),
+    ...(firma ? [prisma.firmaAval.create({ data: firma })] : []),
   ]);
 
   const evaluacion = await prisma.evaluacion.findUnique({

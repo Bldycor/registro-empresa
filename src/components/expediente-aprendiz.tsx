@@ -1,3 +1,4 @@
+import { ConstanciaFirmaLinea } from "@/components/constancia-firma";
 import type { Expediente } from "@/lib/expediente";
 import type { EstadoSeguimiento } from "@/lib/seguimiento-evidencias";
 import { formatoMomento } from "@/lib/plazos-institucionales";
@@ -301,6 +302,9 @@ export function ExpedienteAprendiz({ expediente: e, propio = false }: { expedien
               <Estado estado={e.concertacionFuncion.estado} texto={e.concertacionFuncion.estado === "APROBADA" ? "Valorada" : undefined} />
             </div>
             <Aval fechaAval={e.concertacionFuncion.fechaAval} avaladoPor={e.concertacionFuncion.avaladoPor} />
+            {e.concertacionFuncion.estado === "APROBADA" && (
+              <ConstanciaFirmaLinea firma={e.firmas[e.concertacionFuncion.id] ?? null} />
+            )}
             <Nota etiqueta="Competencias concertadas" texto={e.concertacionFuncion.competenciasDesarrollar?.split("\n").join("; ")} />
             <Nota etiqueta="Resultados de aprendizaje" texto={e.concertacionFuncion.resultadosAprendizaje} />
             <Nota etiqueta="Actividades a desarrollar" texto={e.concertacionFuncion.actividadesDesarrollar} />
@@ -379,6 +383,7 @@ export function ExpedienteAprendiz({ expediente: e, propio = false }: { expedien
                   <Estado estado={m.estado} texto={m.estado === "APROBADA" ? "Evaluada" : undefined} />
                 </div>
                 <Aval fechaAval={m.fechaAval} avaladoPor={m.avaladoPor} />
+                {m.estado === "APROBADA" && <ConstanciaFirmaLinea firma={e.firmas[m.id] ?? null} />}
                 {m.variables.length > 0 && (
                   <Tabla encabezados={["Variable", "Valoración", "Observación"]}>
                     {m.variables.map((v) => (

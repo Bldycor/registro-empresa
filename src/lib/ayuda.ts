@@ -106,7 +106,7 @@ const INSTRUCTOR: GuiaRol = {
         },
         {
           opcion: "Evaluaciones",
-          que: "Registras la rúbrica de los tres Momentos —13 variables en los Momentos 2 y 3 (Factores Técnicos y Actitudinales), más el juicio final y el número de visitas en el 3— y la retroalimentación. Acá ves también el formato GFPI-F-023 que envió el aprendiz y, en el Momento 1, el plan de trabajo que propuso, para ajustarlo con él. Desde aquí también reprogramas una reunión: a todos les llega el aviso con el horario anterior y el nuevo.",
+          que: "Registras la rúbrica de los tres Momentos —13 variables en los Momentos 2 y 3 (Factores Técnicos y Actitudinales), más el juicio final y el número de visitas en el 3— y la retroalimentación. Acá ves también el formato GFPI-F-023 que envió el aprendiz y, en el Momento 1, el plan de trabajo que propuso, para ajustarlo con él. Desde aquí también reprogramas una reunión: a todos les llega el aviso con el horario anterior y el nuevo. Para cerrar un Momento marcas la declaración y pulsas «Avalar y firmar»: queda tu firma electrónica (fecha, hora y código de verificación, visibles en el expediente) y ya no se puede editar. Complementa tu firma a mano en el formato, no la reemplaza.",
         },
         { opcion: "Certificación", que: "Avalas la carta de terminación que expide la empresa." },
       ],
@@ -408,7 +408,7 @@ export const ayudaMenu: Record<string, { icono: string; resumen: string }> = {
   "/formulario/instructor/bitacoras": { icono: "📓", resumen: "Revisa y avala las bitácoras." },
   "/formulario/instructor/evaluaciones": {
     icono: "✅",
-    resumen: "Registra la rúbrica de los Momentos y reprograma reuniones.",
+    resumen: "Valora los Momentos, avala con tu firma electrónica y reprograma reuniones.",
   },
   "/formulario/instructor/certificacion": {
     icono: "🏁",
