@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { BotonRechazar, leerAvisoRechazo, NotaRechazo, ResultadoRechazo, type AvisoRechazo } from "@/components/aviso-rechazo";
+import { BotonRechazar, PLACEHOLDER_OBSERVACIONES, leerAvisoRechazo, NotaRechazo, ResultadoRechazo, type AvisoRechazo } from "@/components/aviso-rechazo";
 import { StatBadge } from "@/components/stat-badge";
 import { PlazoBadge } from "@/components/plazo-badge";
 import { AvisoAprendiz, entregaDocumento } from "@/components/aviso-aprendiz";
@@ -184,7 +184,7 @@ export function FormalizacionesPanel({ aprendizId = null }: { aprendizId?: strin
               {s.estado === "PENDIENTE" && (
                 <div className="mt-3 flex flex-col gap-2 border-t border-zinc-100 pt-3 dark:border-zinc-800">
                   <textarea
-                    placeholder="Observaciones (opcional)"
+                    placeholder={PLACEHOLDER_OBSERVACIONES}
                     value={observaciones[s.id] ?? ""}
                     onChange={(e) =>
                       setObservaciones((prev) => ({ ...prev, [s.id]: e.target.value }))
@@ -202,7 +202,7 @@ export function FormalizacionesPanel({ aprendizId = null }: { aprendizId?: strin
                     >
                       Avalar
                     </button>
-                    <BotonRechazar disabled={busy === s.id} onRechazar={() => avalar(s.id, "RECHAZADA")} />
+                    <BotonRechazar observacion={observaciones[s.id] ?? ""} disabled={busy === s.id} onRechazar={() => avalar(s.id, "RECHAZADA")} />
                   </div>
                 </div>
               )}

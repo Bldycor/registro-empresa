@@ -53,6 +53,10 @@ const APRENDIZ: GuiaRol = {
           que: "Todo tu proceso en una sola página: datos, evidencias con su revisión, reuniones, novedades y avisos. Se guarda en PDF desde el botón «Imprimir o guardar en PDF».",
         },
         {
+          opcion: "Formatos",
+          que: "Descargas las plantillas oficiales que diligencias: el GFPI-F-023 de los Momentos, la bitácora GFPI-F-147 y los requisitos de certificación.",
+        },
+        {
           opcion: "Mi perfil",
           que: "Actualizas tus datos personales, escribes el NIT de tu empresa, con o sin dígito de verificación, y SEPA la busca en su registro, en la lista de empresas del SENA y en el RUES. Si ya está en SEPA, la eliges; si aparece en la lista o en el RUES, solo escribes la dirección de tu sede y queda registrada (Coordinación la revisa). Si no aparece en ninguna parte, al guardar le avisamos a Coordinación para que la registre. Tu coformador lo escribes tú, o lo eliges con un clic si otro aprendiz de tu sede ya lo registró.",
         },
@@ -87,6 +91,10 @@ const INSTRUCTOR: GuiaRol = {
     {
       titulo: "Evidencias por revisar",
       opciones: [
+        {
+          opcion: "Por revisar",
+          que: "Todo lo que espera tu revisión en todas tus fichas, en una sola pantalla y agrupado por ficha: alternativas, formalizaciones, bitácoras, Momentos ya realizados, certificaciones y reuniones extraordinarias por aprobar. Lo que más espera va primero; «Nuevo» marca lo que llegó hoy o ayer, y en ámbar lo que pasa de 8 días hábiles. Cada fila abre la pantalla de esa evidencia centrada en el aprendiz.",
+        },
         {
           opcion: "Alternativas EP",
           que: "Consultas la alternativa que declaró cada aprendiz y su documento. El aval de esta evidencia lo hace Coordinación.",
@@ -135,12 +143,14 @@ const INSTRUCTOR: GuiaRol = {
           opcion: "Reportes",
           que: "Métricas, cumplimiento por evidencia con la lista de aprendices en riesgo, y el listado por aprendiz. Filtras por ficha, instructor, empresa, estado y fechas, y descargas en Excel o en PDF.",
         },
+        { opcion: "Formatos", que: "Las plantillas oficiales en un solo lugar: GFPI-F-023 (Momentos), GFPI-F-147 (bitácora) y los requisitos de certificación." },
         { opcion: "Mi perfil", que: "Actualizas tus datos de contacto. Si usas Google y Microsoft (Outlook o Teams), escribe tu otro correo en «Otro correo para el calendario»: las citaciones llegan a los dos calendarios con el mismo enlace." },
       ],
     },
   ],
   consejos: [
     "Los plazos que ves en ámbar son advertencias de la guía GFPI-G-040: nada se bloquea, pero quedan registrados.",
+    "Para rechazar una evidencia escribe qué debe corregir el aprendiz (mínimo 10 caracteres): esa observación le llega por correo.",
     "Una evidencia se da por completa cuando está avalada; haberla entregado tarde no la deja atrasada para siempre.",
     "Recibes copia de los avisos de plazo de tus aprendices y el recordatorio antes de cada reunión.",
     "Los números en naranja del menú son lo que espera tu revisión en cada bandeja; un Momento cuenta cuando la reunión ya pasó y falta valorarlo.",
@@ -230,6 +240,7 @@ const COORDINADOR: GuiaRol = {
           opcion: "Entrenamiento",
           que: "Un caso ficticio para enseñar SEPA sin tocar datos reales: un instructor y dos aprendices de la ficha 9999900 (Valentina, con las seis evidencias avaladas, y Daniela, a mitad de camino), con sus formatos diligenciados en PDF. Aquí ves las cuentas, la ruta de cada una y los PDF de práctica, y con un botón dejas el caso como al principio antes de cada sesión. No cuenta en tableros, reportes ni Excel, y no envía correos ni crea eventos de Google.",
         },
+        { opcion: "Formatos", que: "Las plantillas oficiales en un solo lugar: GFPI-F-023 (Momentos), GFPI-F-147 (bitácora) y los requisitos de certificación." },
         { opcion: "Mi perfil", que: "Actualizas tus datos de contacto." },
       ],
     },
@@ -237,6 +248,7 @@ const COORDINADOR: GuiaRol = {
   consejos: [
     "Tienes 8 días hábiles para avalar una alternativa, 15 para un cambio y 8 para registrarla en SofiaPlus: cada pendiente muestra su antigüedad.",
     "El sistema solo señala el riesgo de deserción; declararla es una decisión tuya y queda con su causa.",
+    "Para rechazar una alternativa escribe qué debe corregir el aprendiz (mínimo 10 caracteres): esa observación le llega por correo.",
     "El paso de «Por certificar» a «Certificado» lo haces tú, cuando la certificación se expide fuera del sistema.",
     "Los números en naranja del menú son lo que espera tu acción en cada bandeja.",
   ],
@@ -283,6 +295,7 @@ const COORDINACION_FORMACION: GuiaRol = {
       titulo: "Ayuda y cuenta",
       opciones: [
         { opcion: "Guía de uso", que: "Esta guía." },
+        { opcion: "Formatos", que: "Las plantillas oficiales en un solo lugar: GFPI-F-023 (Momentos), GFPI-F-147 (bitácora) y los requisitos de certificación." },
         { opcion: "Mi perfil", que: "Actualizas tus datos de contacto." },
       ],
     },
@@ -379,6 +392,10 @@ export const ayudaMenu: Record<string, { icono: string; resumen: string }> = {
   "/formulario/instructor/aprendices": {
     icono: "🎓",
     resumen: "Tus aprendices y sus fechas de etapa productiva.",
+  },
+  "/formulario/instructor/por-revisar": {
+    icono: "📥",
+    resumen: "Todo lo que espera tu revisión, agrupado por ficha.",
   },
   "/formulario/instructor/alternativas": {
     icono: "📋",
@@ -497,6 +514,7 @@ export const ayudaMenu: Record<string, { icono: string; resumen: string }> = {
     icono: "📊",
     resumen: "Métricas, cumplimiento y listado, con Excel y PDF.",
   },
+  "/formulario/formatos": { icono: "📎", resumen: "Plantillas oficiales para descargar." },
   "/formulario/ayuda": { icono: "❓", resumen: "Qué hace tu rol y para qué sirve cada opción." },
   "/formulario/actualizar": { icono: "👤", resumen: "Tus datos personales y los de la empresa." },
 };

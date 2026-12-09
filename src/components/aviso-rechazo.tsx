@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { MENSAJE_OBSERVACION_RECHAZO, observacionRechazoValida } from "@/lib/rechazo-observacion";
 
 // Lo que ve quien rechaza una evidencia (10 nov 2026): antes, que saldrá un correo con su
 // observación; después, a quién se le envía. El correo sale después de responder, así que aquí se
@@ -44,28 +45,43 @@ export function ResultadoRechazo({ aviso, onCerrar }: { aviso: AvisoRechazo; onC
   );
 }
 
+// Texto de ayuda del campo de observaciones en las pantallas de revisión.
+export const PLACEHOLDER_OBSERVACIONES = "Observaciones (opcional al avalar, obligatoria al rechazar)";
+
 // «Rechazar» en dos pasos: el primer clic pregunta y el segundo rechaza. Un rechazo sale por correo
-// al aprendiz y a su coformador, así que un clic por error no debe bastar.
+// al aprendiz y a su coformador, así que un clic por error no debe bastar. Sin una observación de
+// al menos 10 caracteres no se llega a preguntar: se dice qué falta (el servidor también lo exige).
 export function BotonRechazar({
   disabled,
   onRechazar,
+  observacion,
   avisaPorCorreo = true,
 }: {
   disabled: boolean;
   onRechazar: () => void;
+  observacion: string;
   avisaPorCorreo?: boolean;
 }) {
   const [confirmando, setConfirmando] = useState(false);
-  if (!confirmando) {
+  const [falta, setFalta] = useState(false);
+  const valida = observacionRechazoValida(observacion);
+  if (!confirmando || !valida) {
     return (
-      <button
-        type="button"
-        disabled={disabled}
-        onClick={() => setConfirmando(true)}
-        className="rounded-md bg-red-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
-      >
-        Rechazar
-      </button>
+      <span className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => (valida ? setConfirmando(true) : setFalta(true))}
+          className="rounded-md bg-red-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+        >
+          Rechazar
+        </button>
+        {falta && !valida && (
+          <span role="alert" className="text-xs text-red-700 dark:text-red-400">
+            {MENSAJE_OBSERVACION_RECHAZO}
+          </span>
+        )}
+      </span>
     );
   }
   return (

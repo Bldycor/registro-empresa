@@ -2,12 +2,16 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireApiUser } from "@/lib/auth-guards";
 import { z } from "zod";
+import { decisionConObservacion, MENSAJE_OBSERVACION_RECHAZO } from "@/lib/rechazo-observacion";
 import { notificarRechazoEvidencia } from "@/lib/notificar-rechazo";
 import { leerBitacoraDeUrl } from "@/lib/leer-bitacora-url";
 
 const AvalSchema = z.object({
   estado: z.enum(["APROBADA", "RECHAZADA"]),
   observaciones: z.string().trim().nullable().optional(),
+}).refine((d) => decisionConObservacion(d.estado, d.observaciones), {
+  message: MENSAJE_OBSERVACION_RECHAZO,
+  path: ["observaciones"],
 });
 
 // Avala o rechaza la bitácora de un aprendiz — solo el instructor asignado a la ficha de ese

@@ -4,6 +4,7 @@ import { construirReporte, describirFiltros, leerFiltros, porcentaje } from "@/l
 import { fechaEnColombia, formatoMomento } from "@/lib/plazos-institucionales";
 import { construirInformeInstructores } from "@/lib/informe-instructores";
 import { construirInformeFunciones } from "@/lib/informe-funciones";
+import { COLUMNAS_LISTADO, leerColumnas, type ClaveColumna } from "@/lib/excel-columnas";
 import { lecturaAcademica, lecturaFormacion, type LecturaCoordinacion } from "@/lib/lectura-coordinaciones";
 
 export const dynamic = "force-dynamic";
@@ -20,7 +21,9 @@ export async function GET(request: Request) {
   const { user, response } = await requireApiUser(["INSTRUCTOR", "COORDINADOR", "ADMIN", "COORDINADOR_FORMACION"]);
   if (!user) return response;
 
-  const filtros = leerFiltros(new URL(request.url).searchParams);
+  const params = new URL(request.url).searchParams;
+  const filtros = leerFiltros(params);
+  const elegidas = leerColumnas(params.getAll("col"));
   // Las lecturas por funciones van a quien las ve en pantalla: la de Formación (Res. 4017, tablero)
   // a Coordinación de Formación, Coordinación de EP y Admin; la Académica (Res. 4016, Reportes) a
   // Coordinación de EP y Admin. Funciones en la empresa se calcula en paralelo con el reporte.
@@ -126,61 +129,39 @@ export async function GET(request: Request) {
     ]),
   ];
 
+  // Hoja «Aprendices»: solo las columnas elegidas en Reportes (src/lib/excel-columnas.ts).
+  type Fila = (typeof r.listado)[number];
+  const celda: Record<ClaveColumna, (a: Fila) => ReturnType<typeof texto> | ReturnType<typeof numero> | ReturnType<typeof fecha>> = {
+    aprendiz: (a) => texto(a.nombre),
+    documento: (a) => texto(a.documento),
+    ficha: (a) => texto(a.ficha),
+    programa: (a) => texto(a.programa),
+    empresa: (a) => texto(a.empresa),
+    sede: (a) => texto(a.sede),
+    nit: (a) => texto(a.nit),
+    instructor: (a) => texto(a.instructor),
+    coordinacion: (a) => texto(a.coordinacion),
+    estado: (a) => texto(a.estado),
+    inicioEP: (a) => fecha(a.inicioEP),
+    finEP: (a) => fecha(a.finEP),
+    bitacorasAprobadas: (a) => numero(a.bitacorasAprobadas),
+    bitacorasPrevistas: (a) => numero(a.totalBitacoras),
+    novedades: (a) => numero(a.novedades),
+    novedadesFueraDePlazo: (a) => numero(a.novedadesFueraDePlazo),
+    novedadesSinAnotar: (a) => numero(a.novedadesSinAnotar),
+    planes: (a) => numero(a.planesMejoramiento),
+    planesSinCerrar: (a) => numero(a.planesAbiertos),
+    planesNoCumplidos: (a) => numero(a.planesNoCumplidos),
+    alertaPlazo: (a) => texto(a.advertenciaPlazo),
+    momento1: (a) => texto(a.momento1),
+    momento2: (a) => texto(a.momento2),
+    momento3: (a) => texto(a.momento3),
+    certificacion: (a) => texto(a.certificacion),
+  };
+  const columnas = COLUMNAS_LISTADO.filter((c) => elegidas.includes(c.clave));
   const aprendices = [
-    [
-      "Aprendiz",
-      "Documento",
-      "Ficha",
-      "Programa",
-      "Empresa",
-      "Sede",
-      "NIT",
-      "Instructor",
-      "Coordinación",
-      "Estado",
-      "Inicio EP",
-      "Fin EP",
-      "Bitácoras aprobadas",
-      "Bitácoras previstas",
-      "Novedades",
-      "Novedades fuera de plazo",
-      "Novedades sin anotar",
-      "Planes de mejoramiento",
-      "Planes sin cerrar",
-      "Planes no cumplidos",
-      "Alerta de plazo (24 meses)",
-      "Momento 1",
-      "Momento 2",
-      "Momento 3",
-      "Certificación",
-    ].map(negrita),
-    ...r.listado.map((a) => [
-      texto(a.nombre),
-      texto(a.documento),
-      texto(a.ficha),
-      texto(a.programa),
-      texto(a.empresa),
-      texto(a.sede),
-      texto(a.nit),
-      texto(a.instructor),
-      texto(a.coordinacion),
-      texto(a.estado),
-      fecha(a.inicioEP),
-      fecha(a.finEP),
-      numero(a.bitacorasAprobadas),
-      numero(a.totalBitacoras),
-      numero(a.novedades),
-      numero(a.novedadesFueraDePlazo),
-      numero(a.novedadesSinAnotar),
-      numero(a.planesMejoramiento),
-      numero(a.planesAbiertos),
-      numero(a.planesNoCumplidos),
-      texto(a.advertenciaPlazo),
-      texto(a.momento1),
-      texto(a.momento2),
-      texto(a.momento3),
-      texto(a.certificacion),
-    ]),
+    columnas.map((c) => negrita(c.titulo)),
+    ...r.listado.map((a) => columnas.map((c) => celda[c.clave](a))),
   ];
 
   // Los dos consolidados nuevos: mismas cifras, cortadas por ficha y por programa.
@@ -266,7 +247,7 @@ export async function GET(request: Request) {
     {
       data: aprendices,
       sheet: "Aprendices",
-      columns: ancho(32, 16, 14, 30, 28, 22, 16, 28, 20, 12, 12, 12, 12, 12, 16, 16, 20, 16, 18, 40, 14, 24, 24, 16),
+      columns: columnas.map((c) => ({ width: c.ancho })),
     },
     ...lecturas.map((x) => ({ data: hojaLectura(x), sheet: x.hoja, columns: ancho(16, 34, 14, 80, 60) })),
   ]).toBuffer();

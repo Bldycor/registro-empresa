@@ -7,6 +7,7 @@ import { describirFiltros, porcentaje, type Reporte } from "@/lib/reportes";
 import { formatoMomento } from "@/lib/plazos-institucionales";
 import { estadoAprendizLabel } from "@/lib/validations";
 import { ImprimirBoton } from "@/components/imprimir-boton";
+import { SelectorColumnasExcel } from "@/components/selector-columnas-excel";
 import { IndicadorExplicado, PanoramaAprendices } from "@/components/panorama-aprendices";
 import {
   lecturaBitacorasAprobadas,
@@ -278,6 +279,7 @@ export function ReportesVista({
           >
             Descargar Excel
           </a>
+          <SelectorColumnasExcel filtros={f} />
           <ImprimirBoton />
         </div>
       </div>

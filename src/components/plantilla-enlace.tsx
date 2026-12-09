@@ -10,6 +10,47 @@ export const PLANTILLA_EVALUACION = {
   etiqueta: "formato GFPI-F-023 (planeación, seguimiento y evaluación, Word)",
 };
 
+// Página «Formatos» (8 dic 2026, victoria rápida del análisis comparativo): todos los documentos
+// descargables en un solo lugar, para todos los roles. Es la única lista: si SENA publica una
+// versión nueva, se reemplaza el archivo en public/documentos y se actualiza aquí.
+export type Formato = {
+  codigo: string;
+  nombre: string;
+  href: string;
+  tipo: "Word" | "Excel" | "PDF";
+  usoAprendiz: string;
+  usoPersonal: string;
+};
+
+export const FORMATOS: Formato[] = [
+  {
+    codigo: "GFPI-F-023 v06",
+    nombre: "Planeación, seguimiento y evaluación de la etapa productiva",
+    href: PLANTILLA_EVALUACION.href,
+    tipo: "Word",
+    usoAprendiz:
+      "Lo diligencias en cada Momento (1, 2 y 3), lo firmas y lo adjuntas en PDF en «Evaluaciones». SEPA lo lee y completa lo que falte.",
+    usoPersonal: "Lo envía el aprendiz en cada Momento; el instructor valora la rúbrica en «Evaluaciones».",
+  },
+  {
+    codigo: "GFPI-F-147 v05",
+    nombre: "Bitácora de seguimiento de la etapa productiva",
+    href: PLANTILLA_BITACORA.href,
+    tipo: "Excel",
+    usoAprendiz:
+      "Una por cada mes de práctica (seis en total). La diligencias, la firmas, la exportas a PDF y la adjuntas en «Bitácoras».",
+    usoPersonal: "El aprendiz adjunta una por mes; el instructor la revisa y la avala en «Bitácoras».",
+  },
+  {
+    codigo: "Requisitos de certificación",
+    nombre: "Documentos que pide el SENA para certificar",
+    href: "/documentos/requisitos-certificacion.pdf",
+    tipo: "PDF",
+    usoAprendiz: "Lo que debes reunir para certificarte. También te llega por correo cuando quedas «Por certificar».",
+    usoPersonal: "Lo recibe el aprendiz por correo cuando el instructor lo marca «Por certificar».",
+  },
+];
+
 export function PlantillaEnlace({ plantilla }: { plantilla: { href: string; etiqueta: string } }) {
   return (
     <a

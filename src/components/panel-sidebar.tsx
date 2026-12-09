@@ -63,6 +63,7 @@ const gruposCoordinacion = (estructuraExtra: Grupo["items"] = []): Grupo[] => [
     icono: "❓",
     items: [
       { href: "/formulario/ayuda", label: "Guía de uso" },
+      { href: "/formulario/formatos", label: "Formatos" },
       { href: "/formulario/coordinador/entrenamiento", label: "Entrenamiento" },
       { href: "/formulario/coordinador/perfil", label: "Mi perfil" },
     ],
@@ -86,6 +87,7 @@ const roleNav: Record<string, Grupo[]> = {
       titulo: "Evidencias por revisar",
       icono: "🗂️",
       items: [
+        { href: "/formulario/instructor/por-revisar", label: "Por revisar" },
         { href: "/formulario/instructor/alternativas", label: "Alternativas EP" },
         { href: "/formulario/instructor/formalizaciones", label: "Formalizaciones" },
         { href: "/formulario/instructor/bitacoras", label: "Bitácoras" },
@@ -109,6 +111,7 @@ const roleNav: Record<string, Grupo[]> = {
       icono: "❓",
       items: [
         { href: "/formulario/ayuda", label: "Guía de uso" },
+        { href: "/formulario/formatos", label: "Formatos" },
         { href: "/formulario/instructor/perfil", label: "Mi perfil" },
       ],
     },
@@ -141,11 +144,16 @@ const roleNav: Record<string, Grupo[]> = {
       icono: "❓",
       items: [
         { href: "/formulario/ayuda", label: "Guía de uso" },
+        { href: "/formulario/formatos", label: "Formatos" },
         { href: "/formulario/coordinador/perfil", label: "Mi perfil" },
       ],
     },
   ],
 };
+
+// Opciones que resumen otras: su contador repite el de las bandejas, así que no se suma al del
+// grupo ni al del botón «Menú» (la bandeja «Por revisar» junta las evidencias del instructor).
+const RESUMENES = new Set(["/formulario/instructor/por-revisar"]);
 
 function Contador({ n, suave = false }: { n: number; suave?: boolean }) {
   if (!n) return null;
@@ -175,7 +183,8 @@ export function PanelSidebar({ role, pendientes = {} }: { role: string; pendient
     .filter((i) => pathname.startsWith(i.href))
     .sort((a, b) => b.href.length - a.href.length)[0];
   const grupoActivo = grupos.find((g) => g.items.some((i) => i.href === itemActivo?.href))?.titulo;
-  const totalGrupo = (g: Grupo) => g.items.reduce((s, i) => s + (pendientes[i.href] ?? 0), 0);
+  const totalGrupo = (g: Grupo) =>
+    g.items.reduce((s, i) => s + (RESUMENES.has(i.href) ? 0 : (pendientes[i.href] ?? 0)), 0);
   const totalPendiente = grupos.reduce((s, g) => s + totalGrupo(g), 0);
 
   // Por defecto se abren el grupo de la página actual y los que tienen pendientes; lo que el

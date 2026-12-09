@@ -57,6 +57,8 @@ const TABS = [
     icon: "🗂️",
     key: null,
   },
+  // Plantillas oficiales para descargar (8 dic 2026). No lleva insignia.
+  { href: "/formulario/formatos", label: "Formatos", icon: "📎", key: null },
   { href: "/formulario/ayuda", label: "Ayuda", icon: "❓", key: null },
 ];
 

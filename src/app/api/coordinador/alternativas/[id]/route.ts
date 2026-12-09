@@ -5,6 +5,7 @@ import { calcularFechaFinConTiempoPrevio } from "@/lib/etapa-productiva-fechas";
 import { evaluarRequisitosAval, requisitosPendientes } from "@/lib/requisitos-aval";
 import { fechaEnColombia } from "@/lib/plazos-institucionales";
 import { z } from "zod";
+import { decisionConObservacion, MENSAJE_OBSERVACION_RECHAZO } from "@/lib/rechazo-observacion";
 import { notificarRechazoEvidencia } from "@/lib/notificar-rechazo";
 
 const AvalSchema = z.object({
@@ -12,6 +13,9 @@ const AvalSchema = z.object({
   observacionesAval: z.string().trim().nullable().optional(),
   // Constancia obligatoria cuando se avala con requisitos de §9.1.1 sin verificar o incumplidos.
   requisitosOmitidos: z.string().trim().max(500).nullable().optional(),
+}).refine((d) => decisionConObservacion(d.estado, d.observacionesAval), {
+  message: MENSAJE_OBSERVACION_RECHAZO,
+  path: ["observacionesAval"],
 });
 
 const RegistroSofiaPlusSchema = z.object({

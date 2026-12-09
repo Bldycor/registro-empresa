@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { BotonRechazar, leerAvisoRechazo, NotaRechazo, ResultadoRechazo, type AvisoRechazo } from "@/components/aviso-rechazo";
+import { BotonRechazar, PLACEHOLDER_OBSERVACIONES, leerAvisoRechazo, NotaRechazo, ResultadoRechazo, type AvisoRechazo } from "@/components/aviso-rechazo";
 import Link from "next/link";
 import { StatBadge } from "@/components/stat-badge";
 import type { EstadoCupoBitacora } from "@/lib/seguimiento-evidencias";
@@ -269,7 +269,7 @@ export function BitacorasPanel({ aprendizId = null }: { aprendizId?: string | nu
                 {b.estado === "PENDIENTE" && (
                   <div className="mt-3 flex flex-col gap-2 border-t border-zinc-100 pt-3 dark:border-zinc-800">
                     <textarea
-                      placeholder="Observaciones (opcional)"
+                      placeholder={PLACEHOLDER_OBSERVACIONES}
                       value={observaciones[b.id] ?? ""}
                       onChange={(e) =>
                         setObservaciones((prev) => ({ ...prev, [b.id]: e.target.value }))
@@ -287,7 +287,7 @@ export function BitacorasPanel({ aprendizId = null }: { aprendizId?: string | nu
                       >
                         Avalar
                       </button>
-                      <BotonRechazar disabled={busy === b.id} onRechazar={() => avalar(b.id, "RECHAZADA")} avisaPorCorreo={b.numero >= 4} />
+                      <BotonRechazar observacion={observaciones[b.id] ?? ""} disabled={busy === b.id} onRechazar={() => avalar(b.id, "RECHAZADA")} avisaPorCorreo={b.numero >= 4} />
                     </div>
                   </div>
                 )}

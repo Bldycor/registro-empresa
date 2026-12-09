@@ -2,11 +2,15 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireApiUser } from "@/lib/auth-guards";
 import { z } from "zod";
+import { decisionConObservacion, MENSAJE_OBSERVACION_RECHAZO } from "@/lib/rechazo-observacion";
 import { notificarRechazoEvidencia } from "@/lib/notificar-rechazo";
 
 const AvalSchema = z.object({
   estado: z.enum(["APROBADA", "RECHAZADA"]),
   observacionesAval: z.string().trim().nullable().optional(),
+}).refine((d) => decisionConObservacion(d.estado, d.observacionesAval), {
+  message: MENSAJE_OBSERVACION_RECHAZO,
+  path: ["observacionesAval"],
 });
 
 // Avala o rechaza una solicitud de Alternativa EP — mismo comportamiento que la ruta del
