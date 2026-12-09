@@ -249,9 +249,11 @@ export function AprendizCreatePanel({
         <p className="mb-2 text-xs text-zinc-500 dark:text-zinc-400">
           Pega filas con <strong>DOCUMENTO</strong>, <strong>NOMBRES</strong>,{" "}
           <strong>APELLIDOS</strong>, <strong>TELÉFONO</strong>, <strong>CORREO</strong>,{" "}
-          <strong>FICHA</strong> y <strong>ALTERNATIVA EP</strong> (incluir el encabezado ayuda,
-          pero no es obligatorio; las columnas de <strong>PROGRAMA DE FORMACIÓN</strong> e{" "}
-          <strong>INSTRUCTOR</strong> se ignoran, ya viven en la ficha). Solo se crean cuentas
+          <strong>FICHA</strong> y, si la tienen, <strong>ALTERNATIVA EP</strong> (incluir el
+          encabezado ayuda, pero no es obligatorio: sin él, cada columna se reconoce por su
+          contenido, en el orden que traiga la hoja; las columnas de{" "}
+          <strong>PROGRAMA DE FORMACIÓN</strong> e <strong>INSTRUCTOR</strong> se ignoran, ya viven
+          en la ficha). Sin alternativa, el aprendiz la declara después. Solo se crean cuentas
           nuevas — si la cédula o el correo ya existen, o {restriccionFichaTexto}, esa fila no se
           modifica y queda reportada aparte. Cada cuenta nueva recibe una contraseña temporal por
           correo. Las fechas de Etapa Productiva se calculan solas desde la fecha de cada ficha —
