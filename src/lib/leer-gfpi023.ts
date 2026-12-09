@@ -198,6 +198,10 @@ const FECHA = /\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/;
 function primerCorreo(v: string): string | null {
   return v.match(CORREO)?.[0] ?? null;
 }
+function leyendaSinCorreo(v: string): string | null {
+  const t = v.trim().replace(/\.$/, "");
+  return /^(n\.?\s?\/?\s?a|no aplica|no tiene|no tengo|sin correo|ninguno|no activ[oa]|pendiente)$/i.test(t) ? t : null;
+}
 function primeraFecha(v: string): string | null {
   return v.match(FECHA)?.[0] ?? null;
 }
@@ -212,7 +216,9 @@ function deLista(v: string, opciones: string[]): string | null {
 
 const VALIDADORES: Partial<Record<keyof DatosDocumento, (v: string) => string | null>> = {
   correoPersonal: primerCorreo,
-  correoInstitucional: primerCorreo,
+  // Si el aprendiz no tiene correo institucional activo suele escribir «NA», «N/A» o «No aplica»:
+  // esa leyenda se toma tal cual (9 dic 2026). Cualquier otro texto sin correo queda vacío.
+  correoInstitucional: (v) => primerCorreo(v) ?? leyendaSinCorreo(v),
   instructorCorreo: primerCorreo,
   empresaCorreo: primerCorreo,
   fechaFinLectiva: primeraFecha,

@@ -1,5 +1,5 @@
 // Tipo de documento leído del GFPI-F-023 (9 dic 2026): el aprendiz escribió «CC» y SEPA lo dejaba en
-// blanco porque solo reconocía el nombre completo. Datos ficticios.
+// blanco porque solo reconocía el nombre completo. También el correo institucional con leyenda. Datos ficticios.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createJiti } from "jiti";
@@ -31,4 +31,16 @@ test("tipo de documento: lo que no reconoce queda vacío, no se adivina", () => 
     assert.equal(tipoDocumentoDeTexto(texto), null, texto);
   }
   assert.equal(etiquetaTipoDocumento(null), null);
+});
+
+// Correo institucional (9 dic 2026): el aprendiz que no lo tiene activo escribe una leyenda.
+const { DatosFormatoEPSchema } = await jiti.import("../src/lib/validations.ts");
+
+test("correo institucional: acepta un correo o una leyenda como N/A", () => {
+  for (const v of ["aprendiz@soy.sena.edu.co", "N/A", "NA", "No aplica", "Sin activar todavía", ""]) {
+    assert.equal(DatosFormatoEPSchema.safeParse({ correoInstitucional: v }).success, true, v);
+  }
+  for (const v of ["aprendiz@", "@soy.sena.edu.co", "aprendiz @soy"]) {
+    assert.equal(DatosFormatoEPSchema.safeParse({ correoInstitucional: v }).success, false, v);
+  }
 });

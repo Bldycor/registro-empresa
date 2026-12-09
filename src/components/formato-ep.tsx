@@ -528,9 +528,10 @@ export function FormatoEP({ momento }: { momento: 1 | 2 | 3 }) {
     if (bloque === "Datos del aprendiz" && c.etiqueta === "Correo electrónico institucional" && correoSinValor) {
       return (
         <input
-          type="email"
+          type="text"
+          inputMode="email"
           aria-label={c.etiqueta}
-          placeholder="tucorreo@soy.sena.edu.co"
+          placeholder="tucorreo@soy.sena.edu.co o N/A si no lo tienes activo"
           value={datos.correoInstitucional}
           onChange={(e) => setDatos((prev) => ({ ...prev, correoInstitucional: e.target.value }))}
           className={casillaPrevia(!datos.correoInstitucional.trim())}
@@ -847,8 +848,8 @@ export function FormatoEP({ momento }: { momento: 1 | 2 | 3 }) {
             </summary>
             <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
               Los escribes una sola vez y sirven para los tres momentos. El NIT se toma de los datos
-              de tu empresa, en «Mi perfil». Lo que no sepas, déjalo
-              vacío: el formato saldrá con ese campo en blanco. La regional, el centro de formación
+              de tu empresa, en «Mi perfil». Si todavía no tienes activo el correo institucional,
+              escribe N/A (o la leyenda que prefieras). Los datos de discapacidad, solo si aplican. La regional, el centro de formación
               y la estrategia formativa no se escriben acá: los configura la coordinación y entran
               solos en los tres momentos.
             </p>

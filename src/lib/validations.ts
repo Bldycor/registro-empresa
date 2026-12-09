@@ -1205,8 +1205,13 @@ export const DatosFormatoEPSchema = z.object({
   regional: textoCorto,
   centroFormacion: textoCorto,
   estrategiaFormativa: textoCorto,
+  // Un correo, o una leyenda como «N/A» cuando el aprendiz no lo tiene activo (9 dic 2026,
+  // decisión del usuario). Si parece un correo (lleva @), tiene que ser válido.
   correoInstitucional: z
-    .union([z.string().trim().email("Escribe un correo válido."), z.literal("")])
+    .string()
+    .trim()
+    .max(120)
+    .refine((v) => !v.includes("@") || z.string().email().safeParse(v).success, "Escribe un correo válido o N/A.")
     .nullable()
     .optional(),
   nitEmpresa: textoCorto,
