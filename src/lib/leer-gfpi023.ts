@@ -15,6 +15,7 @@
 import { paginasDelPdf, textoDePaginas } from "@/lib/leer-pdf";
 import { leerRubrica, type ValoracionLeida } from "@/lib/leer-rubrica";
 import { NOMBRE_MOMENTO } from "@/lib/momentos";
+import { etiquetaTipoDocumento, tipoDocumentoDeTexto } from "@/lib/tipo-documento";
 
 export type DatosDocumento = {
   regional: string | null;
@@ -229,8 +230,8 @@ const VALIDADORES: Partial<Record<keyof DatosDocumento, (v: string) => string | 
   asistenciaContacto: (v) => soloDigitos(v, 7),
   numeroVisitas: (v) => v.match(/\b\d{1,2}\b/)?.[0] ?? null,
   nivelFormativo: (v) => deLista(v, ["Técnico", "Tecnólogo", "Auxiliar", "Especialización"]),
-  tipoDocumento: (v) =>
-    deLista(v, ["Cédula de ciudadanía", "Tarjeta de identidad", "Cédula de extranjería", "Cédula", "NUIP", "PEP"]),
+  // Nombre completo o sigla («CC», «C.C.», «TI»…); se guarda siempre el nombre completo.
+  tipoDocumento: (v) => etiquetaTipoDocumento(tipoDocumentoDeTexto(v)),
   modalidadFormacion: (v) => deLista(v, ["Presencial", "Virtual", "A Distancia"]),
   modalidadMomento: (v) => deLista(v, ["Presencial", "Virtual"]),
   arlNumeroPoliza: (v) => (/[0-9]/.test(v) ? v : null),

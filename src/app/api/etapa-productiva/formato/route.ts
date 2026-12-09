@@ -72,7 +72,7 @@ export async function PATCH(request: Request) {
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.flatten().fieldErrors }, { status: 400 });
   }
-  const { datos, momento: m } = parsed.data;
+  const { datos, momento: m, tipoDocumento } = parsed.data;
 
   // Lo que el aprendiz deje en blanco se guarda como vacío: el formato lo mostrará sin rellenar.
   const limpiar = (v: string | null | undefined) => (v ?? "").trim() || null;
@@ -158,6 +158,12 @@ export async function PATCH(request: Request) {
     });
   }
 
+  // Tipo de documento elegido en la vista previa (9 dic 2026): solo llena la cuenta si todavía no
+  // lo tiene; uno ya registrado no se cambia desde aquí.
+  if (tipoDocumento) {
+    await prisma.user.updateMany({ where: { id: user.id, tipoDocumento: null }, data: { tipoDocumento } });
+  }
+
   // Momento que se hizo por fuera de SEPA: el aprendiz registra el día real y queda como
   // constancia, sin citación —la reunión ya ocurrió—. Una fecha futura no se acepta por acá: esa
   // se agenda por el camino normal, que sí avisa a todos.
@@ -172,7 +178,7 @@ export async function PATCH(request: Request) {
         {
           error: {
             fechaRealizado: [
-              `Ese momento no está agendado en SEPA. Si ya se hizo, escribe el día en que ocurrió; si todavía no, agéndalo arriba para que salga la citación.`,
+              `Ese momento no está agendado en SEPA. Si ya se hizo, escribe el día en que ocurrió en la casilla resaltada de la fecha del momento; si todavía no, agéndalo arriba para que salga la citación.`,
             ],
           },
         },

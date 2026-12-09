@@ -11,6 +11,7 @@ import {
   type NivelFormacionValue,
   type SubtipoAlternativaEtapaProductivaValue,
 } from "@/lib/validations";
+import { etiquetaTipoDocumento } from "@/lib/tipo-documento";
 
 // Formato GFPI-F-023 «Planeación, Seguimiento y Evaluación de Etapa Productiva», diligenciado con
 // lo que SEPA ya guarda. Sirve para la vista previa que el aprendiz revisa antes de enviar cada
@@ -33,15 +34,6 @@ const MODALIDAD_FORMACION: Record<string, string> = {
   PRESENCIAL: "Presencial",
   VIRTUAL: "Virtual",
   A_DISTANCIA: "A distancia",
-};
-
-const TIPO_DOCUMENTO: Record<string, string> = {
-  CC: "Cédula de ciudadanía",
-  TI: "Tarjeta de identidad",
-  NUIP: "NUIP",
-  CE: "Cédula de extranjería",
-  PEP: "PEP",
-  OTRO: "Otro",
 };
 
 // Día de calendario guardado a medianoche UTC: se muestra tal cual, sin correrlo de zona.
@@ -177,7 +169,7 @@ export function encabezadoFormato(
         { etiqueta: "Nombre completo", valor: `${a.nombres} ${a.apellidos}`.trim() },
         conDocumento(
           "Tipo de documento",
-          a.tipoDocumento ? (TIPO_DOCUMENTO[a.tipoDocumento] ?? null) : null,
+          etiquetaTipoDocumento(a.tipoDocumento),
           "tipoDocumento",
         ),
         { etiqueta: "N.° de identificación", valor: a.cedula },

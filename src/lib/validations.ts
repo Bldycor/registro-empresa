@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { VALORES_TIPO_DOCUMENTO } from "@/lib/tipo-documento";
 import { toMinutes } from "@/lib/time";
 import { VARIABLES_PLANEACION } from "@/lib/concertacion-variables";
 import { DEPARTAMENTOS, MUNICIPIOS_POR_DEPARTAMENTO } from "@/lib/colombia";
@@ -1267,6 +1268,8 @@ export const FormatoMomento23Schema = MomentoRealizadoSchema.extend({
 
 export const FormatoEPSchema = z.object({
   datos: DatosFormatoEPSchema.optional(),
+  // Se elige en la vista previa cuando la cuenta no lo tiene (9 dic 2026).
+  tipoDocumento: z.union([z.enum(VALORES_TIPO_DOCUMENTO), z.literal("")]).optional(),
   momento: z.discriminatedUnion("momento", [FormatoMomento1Schema, FormatoMomento23Schema]),
 });
 

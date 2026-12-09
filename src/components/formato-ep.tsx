@@ -12,6 +12,7 @@ import {
   type FilaPlan,
 } from "@/lib/competencia-catalogo";
 import { fechaEnColombia } from "@/lib/plazos-institucionales";
+import { TIPOS_DOCUMENTO, etiquetaTipoDocumento, tipoDocumentoDeTexto } from "@/lib/tipo-documento";
 
 // Formato GFPI-F-023 del aprendiz, momento por momento (requisito del 28 sep 2026).
 //
@@ -279,6 +280,9 @@ export function FormatoEP({ momento }: { momento: 1 | 2 | 3 }) {
   const [retroalimentacion, setRetroalimentacion] = useState("");
   // Momentos 2 y 3: la valoración marcada con «X» en el PDF adjunto (se guarda al enviar).
   const [rubricaLeida, setRubricaLeida] = useState<VariableLeida[]>([]);
+  // Tipo de documento (enum de la base), cuando SEPA no lo tiene en la cuenta del aprendiz: se
+  // elige en la vista previa, propuesto con lo leído del PDF (9 dic 2026).
+  const [tipoDocumento, setTipoDocumento] = useState("");
   // Solo cuando el momento no está en SEPA porque se hizo por fuera.
   const [realizado, setRealizado] = useState({ fecha: "", horaInicio: "", horaFin: "" });
   // Datos de la reunión que el PDF suele traer; si no se pudo leer, el aprendiz los escribe.
@@ -310,6 +314,10 @@ export function FormatoEP({ momento }: { momento: 1 | 2 | 3 }) {
         }
         // Lo ya guardado del momento se precarga para no hacerle reescribir nada.
         const f: Formato = data.formato;
+        const tipoGuardado = f.encabezado
+          .find((b) => b.titulo === "Datos del aprendiz")
+          ?.campos.find((c) => c.etiqueta === "Tipo de documento");
+        if (tipoGuardado?.valor) setTipoDocumento((prev) => prev || (tipoDocumentoDeTexto(tipoGuardado.valor) ?? ""));
         const valorDe = (etiqueta: string) => f.detalle.find((c) => c.etiqueta === etiqueta)?.valor ?? "";
         setManual({
           enlaceGrabacion: valorDe(ETIQUETA_ENLACE),
@@ -358,11 +366,22 @@ export function FormatoEP({ momento }: { momento: 1 | 2 | 3 }) {
 
   if (!formato) return null;
 
+  // El tipo de documento se puede elegir mientras la cuenta no lo tenga: el formato lo trae vacío
+  // o solo con lo leído del PDF.
+  const tipoEnFormato = formato.encabezado
+    .find((b) => b.titulo === "Datos del aprendiz")
+    ?.campos.find((c) => c.etiqueta === "Tipo de documento");
+  const tipoSinValorSistema = !tipoEnFormato?.valor || Boolean(tipoEnFormato.delDocumento);
+
   // La previa toma lo que el aprendiz acaba de escribir, sin necesidad de guardarlo antes: solo
   // se sobrescriben las casillas que él mismo llena.
   const conDatosEscritos = (b: Bloque): Bloque => ({
     ...b,
     campos: b.campos.map((c) => {
+      if (b.titulo === "Datos del aprendiz" && c.etiqueta === "Tipo de documento" && tipoSinValorSistema && tipoDocumento) {
+        const leido = tipoDocumentoDeTexto(c.valor ?? delDocumento.tipoDocumento);
+        return { ...c, valor: etiquetaTipoDocumento(tipoDocumento), delDocumento: leido === tipoDocumento };
+      }
       const clave = CAMPO_DE_DATO[`${b.titulo}::${c.etiqueta}`];
       // Lo que el aprendiz escribe manda sobre todo lo demás.
       if (clave && datos[clave].trim()) {
@@ -472,7 +491,8 @@ export function FormatoEP({ momento }: { momento: 1 | 2 | 3 }) {
         </select>
       );
     }
-    if (momento !== 1 && ETIQUETAS_FECHA.includes(c.etiqueta) && sinValorSistema(c.etiqueta)) {
+    const fechaM1 = momento === 1 && c.etiqueta === "Fecha del momento" && !formato!.existe;
+    if (fechaM1 || (momento !== 1 && ETIQUETAS_FECHA.includes(c.etiqueta) && sinValorSistema(c.etiqueta))) {
       return (
         <input
           type="date"
@@ -488,6 +508,23 @@ export function FormatoEP({ momento }: { momento: 1 | 2 | 3 }) {
   }
 
   function editorEncabezado(bloque: string, c: Campo): React.ReactNode | undefined {
+    if (bloque === "Datos del aprendiz" && c.etiqueta === "Tipo de documento" && tipoSinValorSistema) {
+      return (
+        <select
+          aria-label={c.etiqueta}
+          value={tipoDocumento}
+          onChange={(e) => setTipoDocumento(e.target.value)}
+          className={casillaPrevia(!tipoDocumento)}
+        >
+          <option value="">Selecciona</option>
+          {TIPOS_DOCUMENTO.map((t) => (
+            <option key={t.valor} value={t.valor}>
+              {t.etiqueta}
+            </option>
+          ))}
+        </select>
+      );
+    }
     if (bloque === "Datos del aprendiz" && c.etiqueta === "Correo electrónico institucional" && correoSinValor) {
       return (
         <input
@@ -616,6 +653,7 @@ export function FormatoEP({ momento }: { momento: 1 | 2 | 3 }) {
       }
 
       setDatos(datosFusionados);
+      if (leido.tipoDocumento) setTipoDocumento((prev) => prev || (tipoDocumentoDeTexto(leido.tipoDocumento) ?? ""));
       if (momento === 1) setPlan(planFusionado);
       setDelDocumento(leido);
       setRubricaLeida(Array.isArray(d.rubrica) ? d.rubrica : []);
@@ -685,7 +723,7 @@ export function FormatoEP({ momento }: { momento: 1 | 2 | 3 }) {
     const res = await fetch("/api/etapa-productiva/formato", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ datos: datosAGuardar, momento: cuerpo }),
+      body: JSON.stringify({ datos: datosAGuardar, momento: cuerpo, tipoDocumento: tipoSinValorSistema ? tipoDocumento : "" }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -696,6 +734,12 @@ export function FormatoEP({ momento }: { momento: 1 | 2 | 3 }) {
   }
 
   async function enviar() {
+    // El aprendiz llena todo lo que puede escribir en la vista previa antes de enviarlo a su
+    // instructor (9 dic 2026, decisión del usuario). Lo que no depende de él no frena el envío.
+    if (porEscribirAqui.length > 0) {
+      setError(`Falta completar: ${porEscribirAqui.join(", ")}. Escríbelo en las casillas resaltadas del formato.`);
+      return;
+    }
     setEnviando(true);
     setError(null);
 
@@ -1148,13 +1192,18 @@ export function FormatoEP({ momento }: { momento: 1 | 2 | 3 }) {
             </p>
           </div>
 
-          {enBlanco.length > 0 && (
+          {porEscribirAqui.length > 0 && (
             <p className="mt-3 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-900/20 dark:text-amber-400">
-              Quedan {enBlanco.length} campo{enBlanco.length === 1 ? "" : "s"} en blanco: {enBlanco.slice(0, 6).join(", ")}
-              {enBlanco.length > 6 ? "…" : ""}.{" "}
-              {porEscribirAqui.length > 0 &&
-                `${porEscribirAqui.length === enBlanco.length ? "Todos" : `${porEscribirAqui.length}`} se pueden escribir aquí mismo, en las casillas resaltadas del formato. `}
-              Puedes enviarlo así; el formato saldrá con los espacios que queden vacíos.
+              Antes de enviar, completa {porEscribirAqui.length === 1 ? "este campo" : `estos ${porEscribirAqui.length} campos`}{" "}
+              en las casillas resaltadas del formato: {porEscribirAqui.join(", ")}.
+            </p>
+          )}
+          {enBlanco.length > porEscribirAqui.length && (
+            <p className="mt-3 rounded-md bg-zinc-50 px-3 py-2 text-xs text-zinc-600 dark:bg-zinc-950 dark:text-zinc-400">
+              {(() => {
+                const otros = enBlanco.filter((e) => !porEscribirAqui.includes(e));
+                return `${otros.length === 1 ? "Queda en blanco" : `Quedan ${otros.length} en blanco`}: ${otros.slice(0, 6).join(", ")}${otros.length > 6 ? "…" : ""}. No dependen de ti: el formato saldrá con ${otros.length === 1 ? "ese espacio vacío" : "esos espacios vacíos"}.`;
+              })()}
             </p>
           )}
 
