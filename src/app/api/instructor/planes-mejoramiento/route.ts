@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireApiUser } from "@/lib/auth-guards";
-import { PlanMejoramientoSchema } from "@/lib/validations";
+import { PlanMejoramientoSchema, etiquetaOrigenPlan } from "@/lib/validations";
 import { cargarPlanes } from "@/lib/plan-mejoramiento";
 
 // Planes de mejoramiento de los aprendices de las fichas del instructor (guía GFPI-G-040 §9.4).
@@ -48,7 +48,7 @@ export async function POST(request: Request) {
       {
         error: {
           _root: [
-            `Ese aprendiz ya tiene un plan de mejoramiento sin cerrar (Momento ${abierto.momento}). Ciérralo antes de abrir otro.`,
+            `Ese aprendiz ya tiene un plan de mejoramiento sin cerrar (${etiquetaOrigenPlan(abierto.momento)}). Ciérralo antes de abrir otro.`,
           ],
         },
       },

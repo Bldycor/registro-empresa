@@ -80,7 +80,7 @@ const INSTRUCTOR: GuiaRol = {
       opciones: [
         {
           opcion: "Seguimiento",
-          que: "El semáforo de las seis evidencias de cada aprendiz: qué está completo, atrasado, próximo a vencer o pendiente. Cuando las seis quedan avaladas aparece la casilla para marcarlo «Por certificar», que le envía el correo con los requisitos.",
+          que: "El semáforo de las seis evidencias de cada aprendiz: qué está completo, atrasado, próximo a vencer o pendiente. Cuando las seis quedan avaladas aparece la casilla para marcarlo «Por certificar», que le envía el correo con los requisitos. A quien tiene entregas por cumplir (bitácoras y Momentos) le ves la lista debajo de su tarjeta: marca su casilla —o la de arriba para todos los que ves, filtrando antes por ficha— y «Enviar recordatorio» le manda por correo lo que le falta. Cuando una entrega lleva más de 15 días vencida, o hay dos vencidas a la vez, aparece «Llamado de atención verbal»: envía al aprendiz un correo redactado con el reglamento del aprendiz (Acuerdo 009), con copia a ti y a Coordinación, y queda registrado para el plan de mejoramiento.",
         },
         {
           opcion: "Aprendices",
@@ -115,6 +115,10 @@ const INSTRUCTOR: GuiaRol = {
       titulo: "Reuniones y novedades",
       opciones: [
         {
+          opcion: "Mi agenda",
+          que: "Tus reuniones en un calendario por semana o por mes: Concertaciones, Momentos 2 y 3, reuniones extraordinarias y sesiones grupales. Cada día dice cuántas horas tienes ocupadas, y lo que está en blanco está libre. Sirve para elegir el horario antes de agendar o aprobar una reunión. Muestra lo que está agendado en SEPA, no tu calendario de Google.",
+        },
+        {
           opcion: "Sesiones grupales",
           que: "Convocas a varios aprendices de tus fichas —toda una ficha o los que elijas— a una sola reunión del Momento 1, 2 o 3, presencial (con el lugar) o virtual (un solo enlace). Solo aparecen los que pueden tener ese momento: el 2 con el 1 avalado y el 3 con el 2 evaluado. A cada aprendiz le llega su citación sin ver a los demás, y su evidencia sigue siendo individual: su formato y tu valoración, por separado. Antes de que empiece, puedes cambiar la fecha, el lugar o los convocados, o cancelarla.",
         },
@@ -128,7 +132,7 @@ const INSTRUCTOR: GuiaRol = {
         },
         {
           opcion: "Planes de mejoramiento",
-          que: "Cuando un aprendiz no supera resultados de aprendizaje en alguno de los tres Momentos —y ya se le hicieron los dos llamados de atención—, aquí redactas el plan: qué quedó pendiente, qué actividades hará, qué evidencias presentará y en cuántos días calendario (máximo 20). Lo autoriza la coordinación académica, que es quien se lo comunica por escrito; tú verificas después si se cumplió. Un plan sin cerrar o no cumplido advierte, pero no impide certificar, y puedes abrir un segundo plan si el caso lo amerita.",
+          que: "Cuando un aprendiz no supera resultados de aprendizaje en alguno de los tres Momentos —y ya se le hicieron los dos llamados de atención—, aquí redactas el plan —el origen puede ser un Momento o las Bitácoras, y SEPA trae los llamados de atención que ya enviaste—: qué quedó pendiente, qué actividades hará, qué evidencias presentará y en cuántos días calendario (máximo 20). Lo autoriza la coordinación académica, que es quien se lo comunica por escrito; tú verificas después si se cumplió. Un plan sin cerrar o no cumplido advierte, pero no impide certificar, y puedes abrir un segundo plan si el caso lo amerita.",
         },
       ],
     },
@@ -323,6 +327,11 @@ const OPCION_CLAVES: OpcionAyuda = {
   que: "Cambias la contraseña de cualquier usuario de SEPA cuando no puede recuperarla por correo. Es exclusivo del administrador y siempre pide tu propia contraseña para confirmar; 5 intentos errados bloquean tu cuenta 15 minutos. Cambiarla también desbloquea la cuenta de la persona, y el cambio queda en Trazabilidad sin la contraseña.",
 };
 
+const OPCION_RESPALDO: OpcionAyuda = {
+  opcion: "Copia de seguridad",
+  que: "Copias las evidencias que subieron los aprendices a Google Drive, ordenadas en carpetas por programa, ficha, instructor y aprendiz. Pulsas «Respaldar ahora» y SEPA copia por tandas, con una barra de avance, solo lo que todavía no está en Drive; puedes repetirlo cuando quieras y no borra nada. Antes, una sola vez, conectas la cuenta de Google que guarda la copia desde esa misma pantalla.",
+};
+
 const OPCION_EMPRESAS: OpcionAyuda = {
   opcion: "Empresas",
   que: "El registro oficial de las empresas donde los aprendices hacen la práctica. Lo crean y lo corrigen el administrador y Coordinación, y también el aprendiz cuando el NIT está en la lista de empresas reguladas o en el RUES: esas quedan arriba, «Por verificar», para que las confirmes o las corrijas con «Editar». Los NIT que un aprendiz escribió y no aparecen en ninguna parte llegan a «NIT sin registrar». La lista de empresas reguladas la subes en Excel (NIT, Razón social y Regional) y reemplaza la anterior. Cada empresa se identifica por su NIT —con el dígito de verificación comprobado—, toma la razón social del RUES de las Cámaras de Comercio, y su departamento y municipio se eligen de la lista oficial del DANE. Puedes registrarlas una por una o importarlas en bloque desde una hoja de cálculo, revisando antes fila por fila, y enlazar las que los aprendices habían escrito a mano. Varios aprendices pueden estar en la misma empresa, y una empresa puede tener varias sedes con el mismo NIT: en «Sedes» agregas sus sucursales (nombre, dirección y ubicación) y cada aprendiz elige la suya. Una sede con aprendices no se puede quitar.",
@@ -338,7 +347,7 @@ export function guiaDelRol(role: string): GuiaRol {
       rol: "Administrador",
       resumen: `${COORDINADOR.resumen} Además administras las cuentas de coordinación.`,
       secciones: COORDINADOR.secciones.map((s) =>
-        s.titulo === "Estructura" ? { ...s, opciones: [OPCION_COORDINADORES, OPCION_COORDINACION_FORMACION, OPCION_CLAVES, OPCION_EMPRESAS, ...s.opciones] } : s,
+        s.titulo === "Estructura" ? { ...s, opciones: [OPCION_COORDINADORES, OPCION_COORDINACION_FORMACION, OPCION_CLAVES, OPCION_RESPALDO, OPCION_EMPRESAS, ...s.opciones] } : s,
       ),
     };
   }
@@ -414,6 +423,10 @@ export const ayudaMenu: Record<string, { icono: string; resumen: string }> = {
     icono: "🏁",
     resumen: "Avala la carta del empresario.",
   },
+  "/formulario/instructor/agenda": {
+    icono: "🗓️",
+    resumen: "Tus reuniones en un calendario, para ver qué tienes ocupado y qué libre.",
+  },
   "/formulario/instructor/sesiones-grupales": {
     icono: "👥",
     resumen: "Convoca a varios aprendices a una sola reunión de un momento.",
@@ -467,6 +480,10 @@ export const ayudaMenu: Record<string, { icono: string; resumen: string }> = {
   "/formulario/admin/claves": {
     icono: "🔑",
     resumen: "Cambia la contraseña de cualquier usuario, confirmando con la tuya.",
+  },
+  "/formulario/admin/respaldo": {
+    icono: "💾",
+    resumen: "Copia las evidencias de los aprendices a Google Drive.",
   },
   "/formulario/admin/empresas": {
     icono: "🏢",

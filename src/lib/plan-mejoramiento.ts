@@ -3,13 +3,14 @@ import { diasCalendarioEntre, fechaEnColombia } from "@/lib/plazos-institucional
 import {
   PLAZO_MAXIMO_PLAN_MEJORAMIENTO_DIAS,
   estadoPlanMejoramientoLabel,
+  etiquetaOrigenPlan,
   type EstadoPlanMejoramientoValue,
 } from "@/lib/validations";
 
 // Plan de mejoramiento (guía GFPI-G-040 §9.4; reglamento del aprendiz, Acuerdo 009 de 2024).
 //
 // Medida formativa académica cuando el aprendiz no supera resultados de aprendizaje en cualquiera
-// de los tres Momentos de evaluación, agotados los dos llamados de atención previos. Lo elabora el
+// de los tres Momentos de evaluación o en las Bitácoras, agotados los dos llamados de atención previos. Lo elabora el
 // instructor, lo firman el aprendiz y el coordinador académico —esa firma es la suscripción, y en
 // SEPA equivale a la autorización de Coordinación— y lo verifica el instructor. No requiere acta.
 //
@@ -218,7 +219,7 @@ export async function advertenciasPlanMejoramiento(userId: string): Promise<stri
   return planes.map((p) => {
     const estado = p.estado as EstadoPlanMejoramientoValue;
     return estado === "NO_CUMPLIDO"
-      ? `Tiene un plan de mejoramiento del Momento ${p.momento} cerrado como no cumplido.`
-      : `Tiene un plan de mejoramiento del Momento ${p.momento} sin cerrar (${estadoPlanMejoramientoLabel[estado].toLowerCase()}).`;
+      ? `Tiene un plan de mejoramiento de ${etiquetaOrigenPlan(p.momento)} cerrado como no cumplido.`
+      : `Tiene un plan de mejoramiento de ${etiquetaOrigenPlan(p.momento)} sin cerrar (${estadoPlanMejoramientoLabel[estado].toLowerCase()}).`;
   });
 }

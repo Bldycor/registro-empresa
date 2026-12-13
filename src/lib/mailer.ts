@@ -7,6 +7,7 @@ import { componerAvisoPlazos, type AvisoPlazoCorreo } from "@/lib/aviso-plazos-c
 import { componerPlanMejoramiento } from "@/lib/plan-mejoramiento-correo";
 import { componerResumenSemanal, type DatosResumenSemanal } from "@/lib/resumen-semanal-correo";
 import { componerRechazoEvidencia, type EvidenciaRechazada } from "@/lib/rechazo-evidencia-correo";
+import { componerLlamadoAtencion } from "@/lib/llamado-atencion";
 import {
   atributosInvitacion,
   componerCitacion,
@@ -556,6 +557,30 @@ export async function sendRechazoEvidenciaEmail(params: {
   });
   if (usingTestAccount) {
     console.log(`[mailer] Vista previa (Ethereal) de la evidencia rechazada: ${nodemailer.getTestMessageUrl(info)}`);
+  }
+  return { info };
+}
+
+// Llamado de atención verbal del instructor por entregas atrasadas (13 dic 2026; texto en
+// `src/lib/llamado-atencion.ts`): al aprendiz, con copia al instructor y a Coordinación.
+export async function sendLlamadoAtencionEmail(
+  params: Omit<Parameters<typeof componerLlamadoAtencion>[0], "loginUrl"> & {
+    aprendizEmail: string;
+    copias: string[];
+  },
+) {
+  const from = process.env.EMAIL_FROM || "no-responder@registro-empresa.local";
+  const { aprendizEmail, copias, ...datos } = params;
+  const correo = componerLlamadoAtencion({ ...datos, loginUrl: urlApp("/login") });
+  const transporter = await getTransporter();
+  const info = await transporter.sendMail({
+    from,
+    to: aprendizEmail,
+    cc: copias.length ? copias : undefined,
+    ...correo,
+  });
+  if (usingTestAccount) {
+    console.log(`[mailer] Vista previa (Ethereal) del llamado de atención: ${nodemailer.getTestMessageUrl(info)}`);
   }
   return { info };
 }

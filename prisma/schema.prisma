@@ -446,6 +446,8 @@ model User {
   novedadesEP                 NovedadEtapaProductiva[]      @relation("AprendizNovedades")
   novedadesRegistradas        NovedadEtapaProductiva[]      @relation("NovedadRegistradaPor")
   planesMejoramiento          PlanMejoramiento[]            @relation("AprendizPlanesMejoramiento")
+  llamadosAtencion            LlamadoAtencion[]             @relation("AprendizLlamados")
+  llamadosEnviados            LlamadoAtencion[]             @relation("InstructorLlamados")
   planesMejoramientoCreados   PlanMejoramiento[]            @relation("PlanMejoramientoCreadoPor")
   planesMejoramientoAutorizados PlanMejoramiento[]          @relation("PlanMejoramientoAutorizadoPor")
   planesMejoramientoCerrados  PlanMejoramiento[]            @relation("PlanMejoramientoCerradoPor")
@@ -1121,6 +1123,48 @@ enum EstadoPlanMejoramiento {
 //
 // Incumplirlo NO es causal de deserción ni bloquea la certificación: queda como constancia, y el
 // instructor puede abrir un segundo plan si el caso lo amerita.
+// Causal de un llamado de atención verbal (Acuerdo 009 de 2024). SEPA lo ofrece solo cuando hay una
+// entrega del aprendiz vencida hace más de 15 días, o dos o más vencidas a la vez.
+enum CausalLlamadoAtencion {
+  ATRASO_MAS_DE_15_DIAS
+  ENTREGAS_ACUMULADAS
+}
+
+// Llamado de atención verbal que el instructor deja por escrito desde SEPA (13 dic 2026, decisión
+// del usuario). El correo sale al aprendiz con copia al instructor y a Coordinación, y este registro
+// es la constancia: el plan de mejoramiento muestra cuántos lleva el aprendiz. Antes SEPA no los
+// llevaba y el instructor los anotaba a mano en el plan.
+model LlamadoAtencion {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation("AprendizLlamados", fields: [userId], references: [id], onDelete: Cascade)
+
+  enviadoPorId String?
+  enviadoPor   User?   @relation("InstructorLlamados", fields: [enviadoPorId], references: [id], onDelete: SetNull)
+
+  causal CausalLlamadoAtencion
+  // Las entregas vencidas al momento de enviarlo, en texto («Bitácora 3 — vencida hace 18 días»).
+  detalle     String
+  // Lo que el instructor quiso agregar al texto del llamado.
+  observacion String?
+
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+// Archivo que ya se copió a Google Drive (copia de seguridad que inicia el administrador). La URL
+// del archivo en Vercel Blob es única por archivo subido: con ella la copia solo lleva lo nuevo.
+model ArchivoRespaldado {
+  id      String @id @default(cuid())
+  url     String @unique
+  driveId String
+  // Carpeta y nombre dentro de Drive: Programa / Ficha / Instructor / Aprendiz / archivo.
+  ruta    String
+
+  createdAt DateTime @default(now())
+}
+
 model PlanMejoramiento {
   id     String @id @default(cuid())
   userId String

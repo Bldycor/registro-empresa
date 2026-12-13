@@ -58,12 +58,14 @@ export function componerPlanMejoramiento(params: {
     ["Evidencias que debes presentar", evidencias],
   ];
 
-  const subject = `Plan de mejoramiento del Momento ${momento} — ${aprendizNombre}`;
+  const deBitacoras = momento === 0;
+  const sobre = deBitacoras ? "tus Bitácoras" : `tu Momento ${momento} de evaluación`;
+  const subject = `Plan de mejoramiento ${deBitacoras ? "de las Bitácoras" : `del Momento ${momento}`} — ${aprendizNombre}`;
 
   const text = [
     `Hola ${aprendizNombre},`,
     "",
-    `La coordinación académica autorizó un plan de mejoramiento para tu Momento ${momento} de evaluación.`,
+    `La coordinación académica autorizó un plan de mejoramiento para ${sobre}.`,
     `Tienes ${diasPlazo} ${diasPlazo === 1 ? "día" : "días"} calendario: la fecha límite es el ${fecha}.`,
     "",
     ...bloques.flatMap(([titulo, cuerpo]) => [`${titulo}:`, cuerpo, ""]),
@@ -77,7 +79,7 @@ export function componerPlanMejoramiento(params: {
 
   const html = [
     `<p>Hola ${escapar(aprendizNombre)},</p>`,
-    `<p>La coordinación académica autorizó un <strong>plan de mejoramiento</strong> para tu Momento ${momento} de evaluación.</p>`,
+    `<p>La coordinación académica autorizó un <strong>plan de mejoramiento</strong> para ${sobre}.</p>`,
     `<p>Tienes <strong>${diasPlazo} ${diasPlazo === 1 ? "día" : "días"} calendario</strong>: la fecha límite es el <strong>${escapar(fecha)}</strong>.</p>`,
     ...bloques.map(
       ([titulo, cuerpo]) =>

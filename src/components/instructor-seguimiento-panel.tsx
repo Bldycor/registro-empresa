@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { StatBadge } from "@/components/stat-badge";
 import type { EstadoSeguimiento } from "@/lib/seguimiento-evidencias";
+import { causalLlamadoTexto, type CausalLlamado } from "@/lib/llamado-atencion";
 
 type ChecklistItem = {
   clave: string;
@@ -42,7 +43,22 @@ type Aprendiz = {
   checklist: ChecklistItem[];
   atrasos: number;
   evidenciasCompletas: boolean;
+  // Entregas que dependen del aprendiz (bitácoras y Momentos): vencidas o por vencer en 5 días.
+  entregas: { etiqueta: string; estado: "proxima" | "vencida"; dias: number }[];
+  llamadoCausal: CausalLlamado | null;
+  llamadosPrevios: number;
+  ultimoLlamado: string | null;
 };
+
+const MS_DIA = 24 * 60 * 60 * 1000;
+// El servidor no acepta dos llamados en 24 horas: no se ofrece el botón en ese lapso.
+const llamadoReciente = (a: { ultimoLlamado: string | null }) =>
+  a.ultimoLlamado !== null && Date.now() - new Date(a.ultimoLlamado).getTime() < MS_DIA;
+
+function textoEntrega(e: Aprendiz["entregas"][number]): string {
+  if (e.estado === "vencida") return `${e.etiqueta} (vencida hace ${e.dias} d)`;
+  return e.dias === 0 ? `${e.etiqueta} (vence hoy)` : `${e.etiqueta} (vence en ${e.dias} d)`;
+}
 
 const chipStyles: Record<EstadoSeguimiento, string> = {
   atrasada: "bg-red-100 text-red-800 border-red-200 dark:bg-red-900/30 dark:text-red-400 dark:border-red-900/60",
@@ -106,6 +122,17 @@ export function InstructorSeguimientoPanel() {
   // Advertencias que devuelve el servidor al marcar Por certificar: hoy, planes de mejoramiento
   // sin cerrar o no cumplidos (§9.4). No impiden nada, se muestran.
   const [advertencias, setAdvertencias] = useState<Record<string, string[]>>({});
+  // Recordatorio masivo por correo (13 dic 2026): a quien elija el instructor, o a todo un grupo.
+  const [filtroFicha, setFiltroFicha] = useState("");
+  const [seleccion, setSeleccion] = useState<Set<string>>(new Set());
+  const [confirmandoEnvio, setConfirmandoEnvio] = useState(false);
+  const [enviando, setEnviando] = useState(false);
+  const [resultadoEnvio, setResultadoEnvio] = useState<{ ok: boolean; texto: string } | null>(null);
+  // Llamado de atención verbal: abre un cuadro de confirmación en la tarjeta del aprendiz.
+  const [llamadoAbierto, setLlamadoAbierto] = useState<string | null>(null);
+  const [observacionLlamado, setObservacionLlamado] = useState("");
+  const [enviandoLlamado, setEnviandoLlamado] = useState(false);
+  const [resultadoLlamado, setResultadoLlamado] = useState<Record<string, { ok: boolean; texto: string }>>({});
 
   useEffect(() => {
     fetch("/api/instructor/seguimiento")
@@ -146,6 +173,79 @@ export function InstructorSeguimientoPanel() {
     );
   }
 
+  async function enviarRecordatorios() {
+    setEnviando(true);
+    setResultadoEnvio(null);
+    const res = await fetch("/api/instructor/recordatorios", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ aprendizIds: Array.from(seleccion) }),
+    });
+    const data = await res.json().catch(() => ({}));
+    setEnviando(false);
+    setConfirmandoEnvio(false);
+    if (!res.ok) {
+      setResultadoEnvio({
+        ok: false,
+        texto:
+          typeof data.error === "string"
+            ? data.error
+            : data.error?.aprendizIds?.[0] ?? "No se pudo enviar. Inténtalo de nuevo.",
+      });
+      return;
+    }
+    const partes = [`Recordatorio enviado a ${data.enviados} aprendiz${data.enviados === 1 ? "" : "es"}.`];
+    if (data.sinPendientes > 0) partes.push(`${data.sinPendientes} no tenían entregas pendientes y se omitieron.`);
+    if (data.errores?.length > 0) {
+      partes.push(`No se pudo enviar a: ${data.errores.map((e: { aprendiz: string }) => e.aprendiz).join(", ")}.`);
+    }
+    setResultadoEnvio({ ok: data.errores?.length === 0, texto: partes.join(" ") });
+    setSeleccion(new Set());
+  }
+
+  async function enviarLlamado(aprendizId: string) {
+    setEnviandoLlamado(true);
+    const res = await fetch("/api/instructor/llamados", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ aprendizId, observacion: observacionLlamado.trim() || undefined }),
+    });
+    const data = await res.json().catch(() => ({}));
+    setEnviandoLlamado(false);
+    if (!res.ok) {
+      setResultadoLlamado((prev) => ({
+        ...prev,
+        [aprendizId]: {
+          ok: false,
+          texto: typeof data.error === "string" ? data.error : data.error?.observacion?.[0] ?? "No se pudo enviar el llamado.",
+        },
+      }));
+      return;
+    }
+    setResultadoLlamado((prev) => ({
+      ...prev,
+      [aprendizId]: { ok: true, texto: `Llamado de atención N° ${data.numeroLlamado} enviado, con copia a ti y a Coordinación.` },
+    }));
+    setAprendices((prev) =>
+      prev ? prev.map((a) =>
+          a.id === aprendizId ? { ...a, llamadosPrevios: data.numeroLlamado, ultimoLlamado: new Date().toISOString() } : a,
+        ) : prev,
+    );
+    setLlamadoAbierto(null);
+    setObservacionLlamado("");
+  }
+
+  function alternarSeleccion(id: string) {
+    setConfirmandoEnvio(false);
+    setResultadoEnvio(null);
+    setSeleccion((prev) => {
+      const nueva = new Set(prev);
+      if (nueva.has(id)) nueva.delete(id);
+      else nueva.add(id);
+      return nueva;
+    });
+  }
+
   if (aprendices === null) {
     return <p className="text-sm text-zinc-500 dark:text-zinc-400">Cargando…</p>;
   }
@@ -172,6 +272,7 @@ export function InstructorSeguimientoPanel() {
     )
       return false;
     if (filtroPrograma && a.programa !== filtroPrograma) return false;
+    if (filtroFicha && a.ficha !== filtroFicha) return false;
     const texto = filtroTexto.trim().toLowerCase();
     if (texto) {
       const nombreCompleto = `${a.nombres} ${a.apellidos}`.toLowerCase();
@@ -179,6 +280,15 @@ export function InstructorSeguimientoPanel() {
     }
     return true;
   });
+
+  const fichasDisponibles = Array.from(
+    new Set(aprendices.map((a) => a.ficha).filter((f): f is string => Boolean(f)))
+  ).sort((a, b) => a.localeCompare(b));
+
+  // Quiénes de los que se ven pueden recibir el recordatorio: los que tienen entregas por cumplir.
+  const recordables = visibles.filter((a) => a.entregas.length > 0);
+  const seleccionadosVisibles = recordables.filter((a) => seleccion.has(a.id));
+  const todosSeleccionados = recordables.length > 0 && seleccionadosVisibles.length === recordables.length;
 
   const mensajeVacio: Record<typeof filtro, string> = {
     ATRASADOS: "Nadie tiene atrasos ahora mismo.",
@@ -212,6 +322,20 @@ export function InstructorSeguimientoPanel() {
             </option>
           ))}
         </select>
+        {fichasDisponibles.length > 1 && (
+          <select
+            value={filtroFicha}
+            onChange={(e) => setFiltroFicha(e.target.value)}
+            className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-950"
+          >
+            <option value="">Todas las fichas</option>
+            {fichasDisponibles.map((f) => (
+              <option key={f} value={f}>
+                Ficha {f}
+              </option>
+            ))}
+          </select>
+        )}
         <select
           value={filtro}
           onChange={(e) => setFiltro(e.target.value as typeof filtro)}
@@ -223,6 +347,72 @@ export function InstructorSeguimientoPanel() {
           <option value="TODOS">Todos</option>
         </select>
       </div>
+
+      {recordables.length > 0 && (
+        <div className="rounded-xl border border-zinc-200 bg-white p-3 text-sm shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="flex items-center gap-2 font-medium text-zinc-800 dark:text-zinc-200">
+              <input
+                type="checkbox"
+                checked={todosSeleccionados}
+                onChange={() => {
+                  setConfirmandoEnvio(false);
+                  setResultadoEnvio(null);
+                  setSeleccion(todosSeleccionados ? new Set() : new Set(recordables.map((a) => a.id)));
+                }}
+              />
+              Recordar entregas por correo
+            </label>
+            <span className="text-xs text-zinc-500 dark:text-zinc-400">
+              {filtroFicha ? `Ficha ${filtroFicha}: ` : ""}
+              {recordables.length} aprendiz{recordables.length === 1 ? "" : "es"} con entregas por cumplir. Marca la casilla de arriba para elegirlos a todos, o solo los que quieras.
+            </span>
+            {seleccion.size > 0 && !confirmandoEnvio && (
+              <button
+                type="button"
+                onClick={() => setConfirmandoEnvio(true)}
+                className="ml-auto rounded-md bg-sena px-3 py-1.5 text-xs font-semibold text-white hover:bg-sena-oscuro"
+              >
+                Enviar recordatorio a {seleccion.size}
+              </button>
+            )}
+          </div>
+          {confirmandoEnvio && (
+            <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg bg-amber-50 p-3 text-xs text-amber-900 dark:bg-amber-900/20 dark:text-amber-200">
+              <span className="flex-1">
+                Cada aprendiz recibirá un correo con lo que le falta entregar, con copia a ti (y a su coformador si algo ya
+                venció). {seleccion.size} aprendiz{seleccion.size === 1 ? "" : "es"}.
+              </span>
+              <button
+                type="button"
+                disabled={enviando}
+                onClick={enviarRecordatorios}
+                className="rounded-md bg-sena px-3 py-1.5 font-semibold text-white hover:bg-sena-oscuro disabled:opacity-60"
+              >
+                {enviando ? "Enviando…" : "Confirmar y enviar"}
+              </button>
+              <button
+                type="button"
+                disabled={enviando}
+                onClick={() => setConfirmandoEnvio(false)}
+                className="rounded-md border border-amber-300 px-3 py-1.5 font-medium dark:border-amber-700"
+              >
+                Cancelar
+              </button>
+            </div>
+          )}
+          {resultadoEnvio && (
+            <p className={`mt-2 text-xs ${resultadoEnvio.ok ? "text-emerald-700 dark:text-emerald-400" : "text-red-600"}`}>
+              {resultadoEnvio.texto}
+            </p>
+          )}
+        </div>
+      )}
+      {recordables.length === 0 && resultadoEnvio && (
+        <p className={`text-xs ${resultadoEnvio.ok ? "text-emerald-700 dark:text-emerald-400" : "text-red-600"}`}>
+          {resultadoEnvio.texto}
+        </p>
+      )}
 
       {visibles.length === 0 ? (
         <p className="rounded-lg border border-dashed border-zinc-300 p-6 text-center text-sm text-zinc-500 dark:border-zinc-700 dark:text-zinc-400">
@@ -238,7 +428,17 @@ export function InstructorSeguimientoPanel() {
                 className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
               >
                 <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
-                  <div>
+                  <div className="flex gap-2.5">
+                    {a.entregas.length > 0 && (
+                      <input
+                        type="checkbox"
+                        className="mt-1 h-4 w-4 shrink-0"
+                        checked={seleccion.has(a.id)}
+                        onChange={() => alternarSeleccion(a.id)}
+                        aria-label={`Elegir a ${a.nombres} ${a.apellidos} para el recordatorio`}
+                      />
+                    )}
+                    <div>
                     <p className="font-medium text-zinc-900 dark:text-zinc-50">
                       {a.nombres} {a.apellidos}{" "}
                       <span className="font-normal text-zinc-500 dark:text-zinc-400">
@@ -256,6 +456,7 @@ export function InstructorSeguimientoPanel() {
                     >
                       Ver expediente
                     </Link>
+                    </div>
                   </div>
                   {insigniaEstado[a.estadoAprendiz] ? (
                     <span
@@ -295,6 +496,77 @@ export function InstructorSeguimientoPanel() {
                     />
                   ))}
                 </div>
+
+                {a.entregas.length > 0 && (
+                  <div className="mt-3 flex flex-col gap-2 border-t border-zinc-100 pt-3 text-xs dark:border-zinc-800">
+                    <p className="text-zinc-600 dark:text-zinc-400">
+                      <span className="font-medium text-zinc-800 dark:text-zinc-200">Por entregar:</span>{" "}
+                      {a.entregas.map(textoEntrega).join(" · ")}
+                    </p>
+                    {a.llamadosPrevios > 0 && (
+                      <p className="text-zinc-500 dark:text-zinc-400">
+                        {a.llamadosPrevios} llamado{a.llamadosPrevios === 1 ? "" : "s"} de atención registrado
+                        {a.llamadosPrevios === 1 ? "" : "s"}.
+                      </p>
+                    )}
+                    {a.llamadoCausal && llamadoAbierto !== a.id && !llamadoReciente(a) && (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="rounded-full bg-red-100 px-2 py-0.5 font-medium text-red-800 dark:bg-red-900/30 dark:text-red-300">
+                          {causalLlamadoTexto[a.llamadoCausal]}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setLlamadoAbierto(a.id);
+                            setObservacionLlamado("");
+                          }}
+                          className="rounded-md border border-red-300 px-2.5 py-1 font-semibold text-red-700 hover:bg-red-50 dark:border-red-800 dark:text-red-300 dark:hover:bg-red-900/20"
+                        >
+                          Llamado de atención verbal
+                        </button>
+                      </div>
+                    )}
+                    {llamadoAbierto === a.id && a.llamadoCausal && (
+                      <div className="flex flex-col gap-2 rounded-lg border border-red-200 bg-red-50/60 p-3 dark:border-red-900/50 dark:bg-red-900/10">
+                        <p className="text-zinc-700 dark:text-zinc-300">
+                          Se enviará a {a.nombres} un correo redactado con el reglamento del aprendiz (Acuerdo 009), con copia a
+                          ti y a Coordinación, y quedará registrado como llamado N° {a.llamadosPrevios + 1}.
+                        </p>
+                        <textarea
+                          value={observacionLlamado}
+                          onChange={(e) => setObservacionLlamado(e.target.value)}
+                          maxLength={1000}
+                          rows={2}
+                          placeholder="Observación para el aprendiz (opcional)"
+                          className="rounded-md border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950"
+                        />
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            disabled={enviandoLlamado}
+                            onClick={() => enviarLlamado(a.id)}
+                            className="rounded-md bg-red-700 px-3 py-1.5 font-semibold text-white hover:bg-red-800 disabled:opacity-60"
+                          >
+                            {enviandoLlamado ? "Enviando…" : "Enviar llamado de atención"}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={enviandoLlamado}
+                            onClick={() => setLlamadoAbierto(null)}
+                            className="rounded-md border border-zinc-300 px-3 py-1.5 font-medium dark:border-zinc-700"
+                          >
+                            Cancelar
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                    {resultadoLlamado[a.id] && (
+                      <p className={resultadoLlamado[a.id].ok ? "text-emerald-700 dark:text-emerald-400" : "text-red-600"}>
+                        {resultadoLlamado[a.id].texto}
+                      </p>
+                    )}
+                  </div>
+                )}
 
                 {elegible && (
                   <div className="mt-3 flex flex-col gap-1 border-t border-zinc-100 pt-3 dark:border-zinc-800">

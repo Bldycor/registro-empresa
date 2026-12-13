@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { StatBadge } from "@/components/stat-badge";
 import { FileUploadField } from "@/components/file-upload-field";
 import { PlanTarjeta, type PlanItem } from "@/components/plan-mejoramiento";
-import { PLAZO_MAXIMO_PLAN_MEJORAMIENTO_DIAS } from "@/lib/validations";
+import { MOMENTO_PLAN_BITACORAS, PLAZO_MAXIMO_PLAN_MEJORAMIENTO_DIAS } from "@/lib/validations";
 
 // Planes de mejoramiento de los aprendices del instructor (guía GFPI-G-040 §9.4; Acuerdo 009).
 // El instructor los redacta y los verifica; Coordinación los autoriza. Nada de esto bloquea la
@@ -17,6 +17,7 @@ const MOMENTOS = [
   { valor: 1, label: "Momento 1 — Concertación" },
   { valor: 2, label: "Momento 2 — Seguimiento" },
   { valor: 3, label: "Momento 3 — Cierre" },
+  { valor: MOMENTO_PLAN_BITACORAS, label: "Bitácoras" },
 ];
 
 type Borrador = {
@@ -72,14 +73,14 @@ function CamposPlan({
     [
       "llamadosPrevios",
       "Llamados de atención previos",
-      "Fechas y motivo de los dos llamados académicos que exige el Acuerdo 009.",
+      "Fechas y motivo de los dos llamados académicos que exige el Acuerdo 009. Si los enviaste desde Seguimiento, SEPA los trae aquí.",
     ],
   ];
 
   return (
     <>
       <label className="flex flex-col gap-1 text-sm text-zinc-700 dark:text-zinc-300">
-        Momento de evaluación
+        Momento de evaluación o Bitácoras
         <select
           value={borrador.momento}
           onChange={(e) => onChange({ ...borrador, momento: Number(e.target.value) })}
@@ -233,7 +234,20 @@ export function PlanesMejoramientoPanel({
             Aprendiz
             <select
               value={userId}
-              onChange={(e) => setUserId(e.target.value)}
+              onChange={(e) => {
+                const id = e.target.value;
+                setUserId(id);
+                // Si SEPA tiene llamados de atención registrados de este aprendiz, los precarga en
+                // «Llamados previos» (solo si el instructor todavía no escribió nada).
+                fetch(`/api/instructor/llamados?aprendiz=${encodeURIComponent(id)}`)
+                  .then((res) => (res.ok ? res.json() : null))
+                  .then((data) => {
+                    if (data?.texto) {
+                      setBorrador((b) => (b.llamadosPrevios.trim() ? b : { ...b, llamadosPrevios: data.texto }));
+                    }
+                  })
+                  .catch(() => {});
+              }}
               className={inputClass}
               required
             >

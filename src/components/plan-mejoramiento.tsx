@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { formatoMomento } from "@/lib/plazos-institucionales";
-import type { EstadoPlanMejoramientoValue } from "@/lib/validations";
+import { etiquetaOrigenPlan, type EstadoPlanMejoramientoValue } from "@/lib/validations";
 
 // Plan de mejoramiento (guía GFPI-G-040 §9.4; reglamento del aprendiz, Acuerdo 009 de 2024).
 // Presentación compartida por los tres paneles: el del instructor, el de Coordinación y el del
@@ -80,7 +80,7 @@ export function PlanTarjeta({
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <p className="font-medium text-zinc-900 dark:text-zinc-50">
-            Plan de mejoramiento · Momento {plan.momento}
+            Plan de mejoramiento · {etiquetaOrigenPlan(plan.momento)}
           </p>
           {mostrarAprendiz && (
             <p className="text-xs text-zinc-500 dark:text-zinc-400">

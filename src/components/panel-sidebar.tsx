@@ -99,6 +99,7 @@ const roleNav: Record<string, Grupo[]> = {
       titulo: "Reuniones y novedades",
       icono: "📅",
       items: [
+        { href: "/formulario/instructor/agenda", label: "Mi agenda" },
         { href: "/formulario/instructor/sesiones-grupales", label: "Sesiones grupales" },
         { href: "/formulario/instructor/extraordinarias", label: "Reuniones extraordinarias" },
         { href: "/formulario/instructor/novedades", label: "Novedades" },
@@ -121,6 +122,7 @@ const roleNav: Record<string, Grupo[]> = {
     { href: "/formulario/admin/coordinadores", label: "Coordinadores" },
     { href: "/formulario/admin/coordinacion-formacion", label: "Coordinación de Formación" },
     { href: "/formulario/admin/claves", label: "Contraseñas" },
+    { href: "/formulario/admin/respaldo", label: "Copia de seguridad" },
   ]),
   // Coordinación de Formación solo consulta (decisión del 26 oct 2026): su tablero de indicadores,
   // los reportes que ya existen y la ayuda. Nada que avalar ni modificar.
