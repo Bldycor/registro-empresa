@@ -6,6 +6,7 @@ import { construirInformeInstructores } from "@/lib/informe-instructores";
 import { construirInformeFunciones } from "@/lib/informe-funciones";
 import { COLUMNAS_LISTADO, leerColumnas, type ClaveColumna } from "@/lib/excel-columnas";
 import { lecturaAcademica, lecturaFormacion, type LecturaCoordinacion } from "@/lib/lectura-coordinaciones";
+import { cuerpoEnTrozos } from "@/lib/respuesta-en-trozos";
 
 export const dynamic = "force-dynamic";
 
@@ -252,7 +253,7 @@ export async function GET(request: Request) {
     ...lecturas.map((x) => ({ data: hojaLectura(x), sheet: x.hoja, columns: ancho(16, 34, 14, 80, 60) })),
   ]).toBuffer();
 
-  return new Response(new Uint8Array(archivo), {
+  return new Response(cuerpoEnTrozos(new Uint8Array(archivo)), {
     headers: {
       "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       "Content-Disposition": `attachment; filename="reporte-sepa-${fechaEnColombia(r.generado)}.xlsx"`,

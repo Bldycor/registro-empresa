@@ -3,6 +3,7 @@ import { requireApiUser } from "@/lib/auth-guards";
 import { cargarEvidenciaPdf } from "@/lib/anotaciones-pdf";
 import { EvidenciaSchema, permisosAnotacion } from "@/lib/anotaciones-pdf-reglas";
 import { esPdf } from "@/lib/leer-pdf";
+import { cuerpoEnTrozos } from "@/lib/respuesta-en-trozos";
 
 export const dynamic = "force-dynamic";
 
@@ -35,7 +36,7 @@ export async function GET(request: Request) {
   if (!esPdf(datos)) {
     return NextResponse.json({ error: "El archivo no es un PDF: no se puede anotar." }, { status: 415 });
   }
-  return new NextResponse(datos, {
+  return new NextResponse(cuerpoEnTrozos(datos), {
     headers: { "Content-Type": "application/pdf", "Cache-Control": "private, no-store" },
   });
 }
