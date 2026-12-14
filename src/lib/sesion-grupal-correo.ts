@@ -46,6 +46,10 @@ export function componerSesionGrupal(p: {
   convocados?: string[]; // para el instructor
   anterior?: HorarioReunion | null; // al reprogramar
   cancelada?: boolean;
+  // Dónde llega el evento de calendario: adjunto a este correo (.ics) o aparte, desde Google
+  // Calendar, que invita al instructor (y a Coordinación en el Momento 1) a la sesión virtual.
+  // Nunca por las dos vías, igual que en las citaciones individuales (13 dic 2026).
+  invitacion?: "ADJUNTA" | "GOOGLE";
 }): { subject: string; text: string; html: string } {
   const s = p.sesion;
   const asunto = p.cancelada
@@ -74,6 +78,16 @@ export function componerSesionGrupal(p: {
         ? "Aunque la reunión es grupal, tu evidencia es individual: diligencia y envía tu formato GFPI-F-023 en SEPA como siempre."
         : "Cada aprendiz conserva su evidencia individual: su formato y su valoración se revisan por separado.";
   const convocados = p.para === "INSTRUCTOR" && p.convocados?.length ? p.convocados : null;
+  const porGoogle = p.invitacion === "GOOGLE";
+  const notaCalendario = p.cancelada
+    ? null
+    : p.anterior
+      ? porGoogle
+        ? "Google Calendar ya movió el evento en tu calendario; la invitación de Google trae el cambio."
+        : "La invitación de calendario adjunta reemplaza a la anterior."
+      : porGoogle
+        ? "La invitación de calendario te llega aparte, desde Google Calendar."
+        : "La sesión va también como evento de calendario adjunto.";
 
   return {
     subject: asunto,
@@ -85,6 +99,7 @@ export function componerSesionGrupal(p: {
       ...(convocados ? ["", `Convocados (${convocados.length}):`, ...convocados.map((n) => `- ${n}`)] : []),
       "",
       nota,
+      ...(notaCalendario ? [notaCalendario] : []),
     ].join("\n"),
     html: [
       `<p>${escaparHtml(intro)}</p>`,
@@ -100,6 +115,7 @@ export function componerSesionGrupal(p: {
         ? [`<p><strong>Convocados (${convocados.length}):</strong></p><ul>`, ...convocados.map((n) => `<li>${escaparHtml(n)}</li>`), "</ul>"]
         : []),
       `<p>${escaparHtml(nota)}</p>`,
+      ...(notaCalendario ? [`<p>${escaparHtml(notaCalendario)}</p>`] : []),
     ].join("\n"),
   };
 }

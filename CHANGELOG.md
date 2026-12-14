@@ -24,6 +24,7 @@ etiquetar versiones, cada mes pasará a ser una entrada `[x.y.z]`.
 - **Caso de entrenamiento** ficticio, con cuentas de instructor y aprendiz, excluido de reportes y correos.
 
 ### Changed
+- **Sesiones grupales con una sola invitación de calendario:** en una sesión virtual, el instructor y Coordinación (en el Momento 1) recibían la invitación de Google y además la adjunta al correo de SEPA, y la sesión podía verse dos veces en su calendario. Ahora, si Google ya los invitó, el correo de SEPA va sin adjunto y lo dice. A los aprendices y coformadores les sigue llegando la invitación adjunta.
 - El plan de mejoramiento puede originarse en las **Bitácoras**, además de los tres Momentos.
 - **Copia en Drive:** se detiene al primer error de configuración (la API apagada, la autorización revocada, la carpeta que no existe, Drive lleno) y muestra un solo mensaje con qué hacer y el botón para arreglarlo, en vez de repetir el error por cada archivo. Antes de copiar comprueba la carpeta de destino, y sube cuatro archivos a la vez.
 - **Recordatorio masivo:** envía varios correos a la vez, y usa el mismo envío y registro que los avisos diarios de plazo.

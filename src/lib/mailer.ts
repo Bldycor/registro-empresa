@@ -597,13 +597,16 @@ export async function sendSesionGrupalEmail(p: {
   correo: { subject: string; text: string; html: string };
   sesion: import("@/lib/sesion-grupal-correo").SesionCorreo;
   cancelada?: boolean;
+  // true cuando Google Calendar creó o movió el evento en esta misma petición y estos
+  // destinatarios son sus invitados: Google ya les envía la invitación, así que va sin .ics.
+  invitacionGoogle?: boolean;
 }) {
   const from = process.env.EMAIL_FROM || "no-responder@registro-empresa.local";
   const to = Array.from(new Set(p.destinatarios.filter(Boolean)));
   if (!to.length) return;
 
   let icsContent: string | null = null;
-  if (!p.cancelada) {
+  if (!p.cancelada && !p.invitacionGoogle) {
     try {
       const base = atributosInvitacion({
         reunionId: `grupal-${p.sesionId}`,

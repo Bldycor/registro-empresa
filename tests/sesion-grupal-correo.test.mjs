@@ -33,3 +33,24 @@ test("reprogramada muestra antes y ahora; cancelada no trae enlace", () => {
   const x = componerSesionGrupal({ sesion: virtual, para: "APRENDIZ", aprendizNombre: "Ana", cancelada: true });
   assert.ok(x.subject.startsWith("Sesión grupal cancelada") && !x.text.includes("Unirse"));
 });
+
+// Una sola invitación de calendario (13 dic 2026): si Google ya invitó al instructor, el correo de
+// SEPA lo dice y no promete un adjunto; el aprendiz, que no está en el evento de Google, sí lo recibe.
+test("dice por dónde llega la invitación de calendario, y nada al cancelar", () => {
+  const google = componerSesionGrupal({ sesion: virtual, para: "INSTRUCTOR", convocados: ["Ana"], invitacion: "GOOGLE" });
+  assert.match(google.text, /te llega aparte, desde Google Calendar/);
+  assert.doesNotMatch(google.text, /adjunto/);
+  const movida = componerSesionGrupal({
+    sesion: virtual,
+    para: "INSTRUCTOR",
+    convocados: ["Ana"],
+    invitacion: "GOOGLE",
+    anterior: { fecha: "2026-12-01", horaInicio: "08:00", horaFin: "10:00" },
+  });
+  assert.match(movida.text, /Google Calendar ya movió el evento/);
+  const aprendiz = componerSesionGrupal({ sesion: virtual, para: "APRENDIZ", aprendizNombre: "Ana" });
+  assert.match(aprendiz.text, /evento de calendario adjunto/);
+  assert.match(aprendiz.html, /evento de calendario adjunto/);
+  const cancelada = componerSesionGrupal({ sesion: virtual, para: "INSTRUCTOR", cancelada: true, invitacion: "GOOGLE" });
+  assert.doesNotMatch(cancelada.text, /calendario adjunto|Google Calendar/);
+});

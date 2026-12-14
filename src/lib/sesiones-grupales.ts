@@ -244,9 +244,10 @@ async function videollamada(p: {
   horaFin: string;
   asistentes: string[];
   googleEventId: string | null;
-}): Promise<{ url: string; googleEventId: string | null }> {
+}): Promise<{ url: string; googleEventId: string | null; invitoGoogle: boolean }> {
   let url: string | null = null;
   let googleEventId = p.googleEventId;
+  let invitoGoogle = false;
   if (isGoogleCalendarConfigured()) {
     const input = {
       summary: `Sesión grupal - ${p.titulo}`,
@@ -260,20 +261,33 @@ async function videollamada(p: {
       const r = p.googleEventId ? await updateCalendarMeetEvent({ ...input, eventId: p.googleEventId }) : await createCalendarMeetEvent(input);
       url = r.meetLink ?? r.eventLink ?? null;
       googleEventId = r.eventId;
+      invitoGoogle = Boolean(r.eventId);
     } catch (err) {
       console.error("[sesiones-grupales] No se pudo crear/actualizar el evento de Google Calendar:", err);
     }
   }
-  return { url: url ?? getVideoConferenceUrl(p.sesionId, "SesionGrupal"), googleEventId };
+  return { url: url ?? getVideoConferenceUrl(p.sesionId, "SesionGrupal"), googleEventId, invitoGoogle };
 }
 
-type Envio = { destinatarios: string[]; correo: { subject: string; text: string; html: string }; cancelada?: boolean };
+type Envio = {
+  destinatarios: string[];
+  correo: { subject: string; text: string; html: string };
+  cancelada?: boolean;
+  invitacionGoogle?: boolean; // ver `sendSesionGrupalEmail`
+};
 
 // Los correos se arman aquí y se envían después de responder (ver la ruta).
 export function enviarCorreos(sesionId: string, sesion: SesionCorreo, envios: Envio[]) {
   return Promise.allSettled(
     envios.map((e) =>
-      sendSesionGrupalEmail({ sesionId, destinatarios: e.destinatarios, correo: e.correo, sesion, cancelada: e.cancelada }).catch((err) =>
+      sendSesionGrupalEmail({
+        sesionId,
+        destinatarios: e.destinatarios,
+        correo: e.correo,
+        sesion,
+        cancelada: e.cancelada,
+        invitacionGoogle: e.invitacionGoogle,
+      }).catch((err) =>
         console.error("[sesiones-grupales] No se pudo enviar un correo:", err),
       ),
     ),
@@ -363,10 +377,14 @@ export async function guardarSesion(
   const internos = limpios([instructor.email, instructor.correoCalendario, d.momento === 1 ? correoCoordinacionCitaciones() : null]);
   let videollamadaUrl: string | null = null;
   let googleEventId: string | null = sesion.googleEventId;
+  // Los internos son los invitados del evento de Google: si Google lo creó o lo movió ahora, ya
+  // les envió la invitación y el correo de SEPA va sin .ics (antes les llegaban las dos).
+  let invitoGoogle = false;
   if (d.modalidad === "VIRTUAL") {
     const v = await videollamada({ sesionId: sesion.id, titulo, fecha: d.fecha, horaInicio: d.horaInicio, horaFin: d.horaFin, asistentes: internos, googleEventId });
     videollamadaUrl = v.url;
     googleEventId = v.googleEventId;
+    invitoGoogle = v.invitoGoogle;
   } else if (googleEventId && isGoogleCalendarConfigured()) {
     await cancelCalendarMeetEvent(googleEventId).then(
       () => (googleEventId = null),
@@ -395,7 +413,14 @@ export async function guardarSesion(
   if (!previa || cambioHorario || entran.length || salen.length) {
     envios.push({
       destinatarios: internos,
-      correo: componerSesionGrupal({ sesion: correoSesion, para: "INSTRUCTOR", convocados: aprendices.map((a) => a.nombre), anterior: cambioHorario ? horarioAnterior : null }),
+      correo: componerSesionGrupal({
+        sesion: correoSesion,
+        para: "INSTRUCTOR",
+        convocados: aprendices.map((a) => a.nombre),
+        anterior: cambioHorario ? horarioAnterior : null,
+        invitacion: invitoGoogle ? "GOOGLE" : "ADJUNTA",
+      }),
+      invitacionGoogle: invitoGoogle,
     });
   }
   for (const a of aprendices) {
