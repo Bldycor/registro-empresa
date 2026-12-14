@@ -2,6 +2,7 @@ import { ConstanciaFirmaLinea } from "@/components/constancia-firma";
 import type { Expediente } from "@/lib/expediente";
 import type { EstadoSeguimiento } from "@/lib/seguimiento-evidencias";
 import { formatoMomento } from "@/lib/plazos-institucionales";
+import { etiquetaOrigenPlan } from "@/lib/momentos";
 import {
   alternativaEtapaProductivaLabel,
   estadoAprendizLabel,
@@ -469,7 +470,7 @@ export function ExpedienteAprendiz({ expediente: e, propio = false }: { expedien
             {e.planesMejoramiento.map((pm, idx) => (
               <div key={`pm${idx}`}>
                 <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
-                  Momento {pm.momento} · {estadoPlanMejoramientoLabel[pm.estado]}
+                  {etiquetaOrigenPlan(pm.momento)} · {estadoPlanMejoramientoLabel[pm.estado]}
                   {pm.fechaLimite ? ` · hasta el ${dia(pm.fechaLimite)}` : ` · ${pm.diasPlazo} días propuestos`}
                 </p>
                 <p className="text-sm text-zinc-700 dark:text-zinc-300">

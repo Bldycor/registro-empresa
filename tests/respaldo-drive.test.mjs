@@ -73,6 +73,9 @@ test("el cliente de Drive crea cada carpeta una sola vez aunque se pidan a la ve
       const id = carpetas.get(`${padre}/${nombre}`);
       return Response.json({ files: id ? [{ id }] : [] });
     }
+    if (u.includes("/files/RAIZ?")) {
+      return Response.json({ mimeType: "application/vnd.google-apps.folder", capabilities: { canAddChildren: true } });
+    }
     if (u.includes("uploadType=multipart")) return Response.json({ id: "ARCHIVO1" });
     const cuerpo = JSON.parse(init.body);
     const id = `C${carpetas.size + 1}`;
@@ -91,4 +94,88 @@ test("el cliente de Drive crea cada carpeta una sola vez aunque se pidan a la ve
   } finally {
     globalThis.fetch = real;
   }
+});
+
+// Respuestas de error como las de Google (forma `{ error: { code, message, errors[], details[] } }`).
+const errorGoogle = (status, reason, message, extra = {}) =>
+  new Response(JSON.stringify({ error: { code: status, message, errors: [{ reason }], ...extra } }), { status });
+
+test("los errores de Drive se clasifican: los de configuración detienen la copia, los de un archivo no", async () => {
+  const { clasificarErrorDrive } = await jiti.import("../src/lib/google-drive.ts");
+  const cuerpo = async (r) => [r.status, await r.text()];
+
+  const apagada = clasificarErrorDrive(
+    ...(await cuerpo(
+      errorGoogle(403, "accessNotConfigured", "Google Drive API has not been used in project 908620665094 before or it is disabled.", {
+        details: [{ reason: "SERVICE_DISABLED", metadata: { activationUrl: "https://console.developers.google.com/apis/api/drive.googleapis.com/overview?project=908620665094" } }],
+      }),
+    )),
+  );
+  assert.equal(apagada.tipo, "API_DESHABILITADA");
+  assert.equal(apagada.fatal, true);
+  assert.match(apagada.message, /908620665094/);
+  assert.match(apagada.enlace.enlace, /project=908620665094/);
+
+  // Sin activationUrl, el enlace se arma con el número de proyecto del mensaje.
+  const sinEnlace = clasificarErrorDrive(403, JSON.stringify({ error: { message: "Google Drive API has not been used in project 42 before" } }));
+  assert.equal(sinEnlace.tipo, "API_DESHABILITADA");
+  assert.match(sinEnlace.enlace.enlace, /project=42$/);
+
+  const revocada = clasificarErrorDrive(401, "");
+  assert.equal(revocada.tipo, "SIN_AUTORIZACION");
+  assert.equal(revocada.enlace.enlace, "/api/google/auth?para=drive");
+
+  assert.equal(clasificarErrorDrive(...(await cuerpo(errorGoogle(403, "storageQuotaExceeded", "full")))).tipo, "DRIVE_LLENO");
+  assert.equal(clasificarErrorDrive(...(await cuerpo(errorGoogle(429, "rateLimitExceeded", "slow")))).tipo, "LIMITE");
+  assert.equal(clasificarErrorDrive(...(await cuerpo(errorGoogle(403, "insufficientFilePermissions", "no")))).tipo, "SIN_PERMISO");
+
+  const archivo = clasificarErrorDrive(...(await cuerpo(errorGoogle(400, "badRequest", "Invalid multipart body"))));
+  assert.equal(archivo.tipo, "ARCHIVO");
+  assert.equal(archivo.fatal, false);
+});
+
+test("abrirDrive comprueba la carpeta antes de copiar: API apagada o carpeta inexistente fallan una sola vez", async () => {
+  const { abrirDrive, ErrorDrive } = await jiti.import("../src/lib/google-drive.ts");
+  const real = globalThis.fetch;
+  try {
+    let llamadas = 0;
+    globalThis.fetch = async () => {
+      llamadas += 1;
+      return errorGoogle(403, "accessNotConfigured", "Google Drive API has not been used in project 7 before");
+    };
+    await assert.rejects(abrirDrive(), (e) => e instanceof ErrorDrive && e.tipo === "API_DESHABILITADA");
+    assert.equal(llamadas, 1, "una sola petición, no una por archivo");
+
+    globalThis.fetch = async () => errorGoogle(404, "notFound", "File not found: RAIZ.");
+    await assert.rejects(abrirDrive(), (e) => e instanceof ErrorDrive && e.tipo === "CARPETA_NO_EXISTE");
+
+    globalThis.fetch = async () => Response.json({ mimeType: "application/pdf" });
+    await assert.rejects(abrirDrive(), (e) => e instanceof ErrorDrive && e.tipo === "CARPETA_NO_EXISTE");
+
+    globalThis.fetch = async () =>
+      Response.json({ mimeType: "application/vnd.google-apps.folder", capabilities: { canAddChildren: false } });
+    await assert.rejects(abrirDrive(), (e) => e instanceof ErrorDrive && e.tipo === "SIN_PERMISO");
+  } finally {
+    globalThis.fetch = real;
+  }
+});
+
+test("enParalelo no pasa del límite, recorre todo y se detiene cuando se le pide", async () => {
+  const { enParalelo } = await jiti.import("../src/lib/en-paralelo.ts");
+  let activos = 0;
+  let maximo = 0;
+  const hechos = [];
+  await enParalelo([1, 2, 3, 4, 5, 6, 7], 3, async (n) => {
+    activos += 1;
+    maximo = Math.max(maximo, activos);
+    await new Promise((r) => setTimeout(r, 5));
+    hechos.push(n);
+    activos -= 1;
+  });
+  assert.equal(maximo, 3);
+  assert.deepEqual(hechos.sort(), [1, 2, 3, 4, 5, 6, 7]);
+
+  const vistos = [];
+  await enParalelo([1, 2, 3, 4, 5], 1, async (n) => void vistos.push(n), () => vistos.length < 2);
+  assert.deepEqual(vistos, [1, 2]);
 });

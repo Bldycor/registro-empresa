@@ -1132,10 +1132,7 @@ export const PLAZO_MAXIMO_PLAN_MEJORAMIENTO_DIAS = 20;
 // El plan nace de uno de los tres Momentos o de las Bitácoras (13 dic 2026, decisión del usuario).
 // Se guarda en la misma columna `momento`: 1, 2 o 3 son los Momentos y 0 son las Bitácoras, así que
 // no hizo falta una migración.
-export const MOMENTO_PLAN_BITACORAS = 0;
-export function etiquetaOrigenPlan(momento: number): string {
-  return momento === MOMENTO_PLAN_BITACORAS ? "Bitácoras" : `Momento ${momento}`;
-}
+export { MOMENTO_PLAN_BITACORAS, etiquetaOrigenPlan } from "@/lib/momentos";
 
 // Lo redacta el instructor. Los tres bloques de contenido son los que exige el reglamento.
 export const PlanMejoramientoSchema = z.object({

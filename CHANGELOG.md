@@ -7,20 +7,13 @@ El proyecto todavía no tiene etiquetas (tags) de versión, así que los cambios
 lo más reciente a lo más antiguo, y cada mes lleva la fecha de su último cambio. Cuando se empiece a
 etiquetar versiones, cada mes pasará a ser una entrada `[x.y.z]`.
 
-## [Sin publicar]
+## [Diciembre 2026] - 2026-12-13
 
 ### Added
 - **Llamado de atención verbal** desde Seguimiento: cuando una entrega del aprendiz (bitácora o Momento) lleva más de 15 días vencida, o tiene dos o más vencidas a la vez, el instructor puede enviarle un correo redactado con el reglamento del aprendiz (Acuerdo 009), con copia a él y a Coordinación. Cada llamado queda registrado y el plan de mejoramiento lo trae precargado.
 - **Recordatorio de entregas por correo, masivo:** a todo un grupo (filtrando por ficha) o a los aprendices que el instructor elija, con lo que a cada uno le falta entregar.
 - **Mi agenda:** las reuniones del instructor (Concertaciones, Momentos 2 y 3, extraordinarias y sesiones grupales) en un calendario por semana o por mes, con las horas ocupadas de cada día.
 - **Copia de seguridad en Google Drive** para el administrador: copia las evidencias de los aprendices en carpetas por programa, ficha, instructor y aprendiz, por tandas y solo lo que todavía no está en Drive.
-
-### Changed
-- El plan de mejoramiento puede originarse en las **Bitácoras**, además de los tres Momentos.
-
-## [Diciembre 2026] - 2026-12-09
-
-### Added
 - **Firma electrónica de aval** en los tres Momentos: el instructor avala y firma, y queda una constancia con código, fecha y hora.
 - **Copia sellada del PDF** firmado: lleva en cada página un pie con el código y el enlace de verificación, y una hoja final con la constancia. La descargan el instructor, la coordinación y el aprendiz dueño del documento.
 - **Verificación pública** en `/verificar`: cualquier persona comprueba con el código, o arrastrando el PDF (que no sale de su equipo), si una firma es válida. Solo muestra datos mínimos: validez, Momento, ficha, iniciales del aprendiz, nombre del instructor, fecha y hora.
@@ -29,6 +22,9 @@ etiquetar versiones, cada mes pasará a ser una entrada `[x.y.z]`.
 - **Caso de entrenamiento** ficticio, con cuentas de instructor y aprendiz, excluido de reportes y correos.
 
 ### Changed
+- El plan de mejoramiento puede originarse en las **Bitácoras**, además de los tres Momentos.
+- **Copia en Drive:** se detiene al primer error de configuración (la API apagada, la autorización revocada, la carpeta que no existe, Drive lleno) y muestra un solo mensaje con qué hacer y el botón para arreglarlo, en vez de repetir el error por cada archivo. Antes de copiar comprueba la carpeta de destino, y sube cuatro archivos a la vez.
+- **Recordatorio masivo:** envía varios correos a la vez, y usa el mismo envío y registro que los avisos diarios de plazo.
 - El botón de cierre de los comentarios del instructor ahora dice «Avalar y firmar».
 - **Formato GFPI-F-023:** el tipo de documento se elige por sigla, los campos del aprendiz son obligatorios y el correo institucional acepta «N/A» u otra leyenda.
 - **Importar aprendices:** las columnas se reconocen por su contenido y la alternativa es opcional.
@@ -36,6 +32,7 @@ etiquetar versiones, cada mes pasará a ser una entrada `[x.y.z]`.
 - Al corregir la cédula de una cuenta, la contraseña pasa a ser la nueva cédula, y se levanta el bloqueo por intentos fallidos.
 
 ### Fixed
+- En el expediente, un plan de mejoramiento de las Bitácoras salía como «Momento 0».
 - **Bitácora:** el lector reconoce la tabla de actividades cuando los títulos vienen partidos o la tabla continúa en otra página.
 
 ## [Noviembre 2026] - 2026-11-25

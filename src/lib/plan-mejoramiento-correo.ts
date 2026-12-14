@@ -1,12 +1,13 @@
 // Redacción del correo con el que Coordinación le comunica al aprendiz el plan de mejoramiento
 // autorizado, separada del envío (`sendPlanMejoramientoEmail` en src/lib/mailer.ts). Es una
-// función pura —sin imports ni variables de entorno—, que es lo único de este correo que se puede
+// función pura —sin variables de entorno ni base de datos—, que es lo único de este correo que se puede
 // probar fuera de producción.
 //
 // El Acuerdo 009 dice que el plan se comunica por escrito y lo firman el aprendiz y el coordinador
 // académico. Este correo es esa comunicación: lleva el contenido completo del plan y su fecha
 // límite, y recuerda que el escrito se firma. Va al aprendiz con copia al instructor que lo
 // redactó, porque la verificación es suya.
+import { MOMENTO_PLAN_BITACORAS, origenPlanConArticulo } from "@/lib/momentos";
 
 export function componerPlanMejoramiento(params: {
   aprendizNombre: string;
@@ -58,9 +59,8 @@ export function componerPlanMejoramiento(params: {
     ["Evidencias que debes presentar", evidencias],
   ];
 
-  const deBitacoras = momento === 0;
-  const sobre = deBitacoras ? "tus Bitácoras" : `tu Momento ${momento} de evaluación`;
-  const subject = `Plan de mejoramiento ${deBitacoras ? "de las Bitácoras" : `del Momento ${momento}`} — ${aprendizNombre}`;
+  const sobre = momento === MOMENTO_PLAN_BITACORAS ? "tus Bitácoras" : `tu Momento ${momento} de evaluación`;
+  const subject = `Plan de mejoramiento ${origenPlanConArticulo(momento)} — ${aprendizNombre}`;
 
   const text = [
     `Hola ${aprendizNombre},`,

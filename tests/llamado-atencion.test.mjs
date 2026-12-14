@@ -90,3 +90,12 @@ test("el resumen para el plan de mejoramiento lista los llamados en orden", () =
   assert.match(lineas[1], /^Llamado 2 \(10 de diciembre de 2026\)/);
   assert.equal(resumenLlamadosParaPlan([]), "");
 });
+
+test("un solo llamado cada 24 horas", async () => {
+  const { llamadoReciente, SIN_CAUSAL_TEXTO } = await jiti.import("../src/lib/llamado-atencion.ts");
+  const ahora = new Date("2026-12-13T15:00:00Z");
+  assert.equal(llamadoReciente(null, ahora), false);
+  assert.equal(llamadoReciente(new Date("2026-12-13T08:00:00Z"), ahora), true);
+  assert.equal(llamadoReciente("2026-12-12T14:59:00Z", ahora), false);
+  assert.match(SIN_CAUSAL_TEXTO, /15 días/);
+});

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireApiUser } from "@/lib/auth-guards";
 import { registrarAuditoria } from "@/lib/auditoria";
-import { abrirDrive, driveConfigurado } from "@/lib/google-drive";
+import { abrirDrive, driveConfigurado, ErrorDrive } from "@/lib/google-drive";
 import { estadoRespaldo, respaldarTanda } from "@/lib/respaldo-drive";
 
 export const dynamic = "force-dynamic";
@@ -16,13 +16,14 @@ export async function GET() {
   if (!user) return response;
 
   const configurado = driveConfigurado();
-  const estado = await estadoRespaldo();
-  return NextResponse.json({
+  const conexion = {
     configurado,
     faltaCuenta: !process.env.GOOGLE_DRIVE_REFRESH_TOKEN,
     faltaCarpeta: !process.env.GOOGLE_DRIVE_FOLDER_ID,
-    ...estado,
-  });
+  };
+  // Sin conexión la pantalla solo muestra los pasos: no hace falta contar los archivos.
+  if (!configurado) return NextResponse.json(conexion);
+  return NextResponse.json({ ...conexion, ...(await estadoRespaldo()) });
 }
 
 export async function POST() {
@@ -35,9 +36,17 @@ export async function POST() {
 
   let resultado;
   try {
-    resultado = await respaldarTanda(await abrirDrive(), { limiteMs: TANDA_MS });
+    resultado = await respaldarTanda(await abrirDrive(), TANDA_MS);
   } catch (error) {
     console.error("[respaldo] La tanda falló:", error);
+    // Un error de configuración (API apagada, autorización revocada, carpeta inexistente…): un solo
+    // mensaje con qué hacer, y el enlace para arreglarlo cuando lo hay.
+    if (error instanceof ErrorDrive) {
+      return NextResponse.json(
+        { error: error.message, tipo: error.tipo, accion: error.accion, ...error.enlace },
+        { status: error.tipo === "LIMITE" ? 503 : 409 },
+      );
+    }
     return NextResponse.json(
       { error: "No se pudo conectar con Google Drive. Revisa que la cuenta siga autorizada y vuelve a intentar." },
       { status: 502 },

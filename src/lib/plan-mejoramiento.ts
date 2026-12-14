@@ -1,9 +1,9 @@
 import { prisma } from "@/lib/prisma";
+import { origenPlanConArticulo } from "@/lib/momentos";
 import { diasCalendarioEntre, fechaEnColombia } from "@/lib/plazos-institucionales";
 import {
   PLAZO_MAXIMO_PLAN_MEJORAMIENTO_DIAS,
   estadoPlanMejoramientoLabel,
-  etiquetaOrigenPlan,
   type EstadoPlanMejoramientoValue,
 } from "@/lib/validations";
 
@@ -219,7 +219,7 @@ export async function advertenciasPlanMejoramiento(userId: string): Promise<stri
   return planes.map((p) => {
     const estado = p.estado as EstadoPlanMejoramientoValue;
     return estado === "NO_CUMPLIDO"
-      ? `Tiene un plan de mejoramiento de ${etiquetaOrigenPlan(p.momento)} cerrado como no cumplido.`
-      : `Tiene un plan de mejoramiento de ${etiquetaOrigenPlan(p.momento)} sin cerrar (${estadoPlanMejoramientoLabel[estado].toLowerCase()}).`;
+      ? `Tiene un plan de mejoramiento ${origenPlanConArticulo(p.momento)} cerrado como no cumplido.`
+      : `Tiene un plan de mejoramiento ${origenPlanConArticulo(p.momento)} sin cerrar (${estadoPlanMejoramientoLabel[estado].toLowerCase()}).`;
   });
 }

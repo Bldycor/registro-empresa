@@ -329,7 +329,7 @@ const OPCION_CLAVES: OpcionAyuda = {
 
 const OPCION_RESPALDO: OpcionAyuda = {
   opcion: "Copia de seguridad",
-  que: "Copias las evidencias que subieron los aprendices a Google Drive, ordenadas en carpetas por programa, ficha, instructor y aprendiz. Pulsas «Respaldar ahora» y SEPA copia por tandas, con una barra de avance, solo lo que todavía no está en Drive; puedes repetirlo cuando quieras y no borra nada. Antes, una sola vez, conectas la cuenta de Google que guarda la copia desde esa misma pantalla.",
+  que: "Copias las evidencias que subieron los aprendices a Google Drive, ordenadas en carpetas por programa, ficha, instructor y aprendiz. Pulsas «Respaldar ahora» y SEPA copia por tandas, con una barra de avance, solo lo que todavía no está en Drive; puedes repetirlo cuando quieras y no borra nada. Antes, una sola vez, conectas la cuenta de Google que guarda la copia desde esa misma pantalla. Si falla la conexión (la API de Drive apagada, la autorización revocada, la carpeta que no existe), la copia se detiene y un solo aviso dice qué hacer, con el botón para arreglarlo.",
 };
 
 const OPCION_EMPRESAS: OpcionAyuda = {

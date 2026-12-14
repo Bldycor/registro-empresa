@@ -13,24 +13,28 @@ export async function GET() {
   const { user, response } = await requireApiUser(["INSTRUCTOR"]);
   if (!user) return response;
 
-  const aprendices = await prisma.user.findMany({
-    where: { role: "APRENDIZ", ficha: { instructorId: user.id } },
-    select: SEGUIMIENTO_SELECT,
-    orderBy: [{ nombres: "asc" }, { apellidos: "asc" }],
-  });
+  // Dos consultas en paralelo sobre los mismos aprendices: el semáforo de las seis evidencias y lo que
+  // le falta entregar a cada uno (bitácoras y Momentos), con sus llamados de atención. Lo segundo
+  // alimenta el recordatorio por correo y el botón del llamado en el panel.
+  const dondeMios = { role: "APRENDIZ" as const, ficha: { instructorId: user.id } };
+  const [aprendices, conEntregas] = await Promise.all([
+    prisma.user.findMany({
+      where: dondeMios,
+      select: SEGUIMIENTO_SELECT,
+      orderBy: [{ nombres: "asc" }, { apellidos: "asc" }],
+    }),
+    prisma.user.findMany({
+      where: dondeMios,
+      select: {
+        ...ENTREGAS_SELECT,
+        _count: { select: { llamadosAtencion: true } },
+        llamadosAtencion: { select: { createdAt: true }, orderBy: { createdAt: "desc" }, take: 1 },
+      },
+    }),
+  ]);
+  const entregasPorId = new Map(conEntregas.map((a) => [a.id, a]));
 
   const hoy = new Date();
-
-  // Lo que le falta entregar a cada uno (bitácoras y Momentos) y si procede un llamado de atención:
-  // alimenta el recordatorio por correo y el botón del llamado en el panel.
-  const entregasPorId = new Map(
-    (
-      await prisma.user.findMany({
-        where: { id: { in: aprendices.map((a) => a.id) } },
-        select: ENTREGAS_SELECT,
-      })
-    ).map((a) => [a.id, a]),
-  );
 
   const resultado = aprendices.map((a) => {
     const checklist = checklistDeAprendiz(a, hoy);
@@ -63,7 +67,7 @@ export async function GET() {
       entregas: entregas.map((e) => ({ etiqueta: e.etiqueta, estado: e.estado, dias: e.dias })),
       // Causal del llamado de atención, o null si todavía no procede.
       llamadoCausal: llamado?.causal ?? null,
-      llamadosPrevios: datosEntregas?.llamadosAtencion.length ?? 0,
+      llamadosPrevios: datosEntregas?._count.llamadosAtencion ?? 0,
       // Cuándo se le envió el último, para no ofrecer otro mientras el servidor no lo aceptaría.
       ultimoLlamado: datosEntregas?.llamadosAtencion[0]?.createdAt.toISOString() ?? null,
     };

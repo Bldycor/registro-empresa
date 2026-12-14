@@ -30,19 +30,15 @@ export async function GET(request: Request) {
   });
 
   const respuesta = NextResponse.redirect(url);
-  respuesta.cookies.set("sepa_google_state", state, {
+  // Las dos cookies viven 10 minutos y solo las leen las rutas de /api/google.
+  const opciones = {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
+    sameSite: "lax" as const,
     maxAge: 10 * 60,
     path: "/api/google",
-  });
-  respuesta.cookies.set("sepa_google_para", paraDrive ? "drive" : "calendar", {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    maxAge: 10 * 60,
-    path: "/api/google",
-  });
+  };
+  respuesta.cookies.set("sepa_google_state", state, opciones);
+  respuesta.cookies.set("sepa_google_para", paraDrive ? "drive" : "calendar", opciones);
   return respuesta;
 }

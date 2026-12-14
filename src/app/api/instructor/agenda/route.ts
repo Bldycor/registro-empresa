@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireApiUser } from "@/lib/auth-guards";
 import { MAXIMO_DIAS_AGENDA, agendaDelInstructor } from "@/lib/agenda-instructor";
+import { diasCalendarioEntre } from "@/lib/plazos-institucionales";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +22,7 @@ export async function GET(request: Request) {
   if (Number.isNaN(d.getTime()) || Number.isNaN(h.getTime()) || h < d) {
     return NextResponse.json({ error: "Fechas inválidas." }, { status: 400 });
   }
-  if ((h.getTime() - d.getTime()) / 86400000 > MAXIMO_DIAS_AGENDA) {
+  if (diasCalendarioEntre(d, h) > MAXIMO_DIAS_AGENDA) {
     return NextResponse.json({ error: `El rango no puede pasar de ${MAXIMO_DIAS_AGENDA} días.` }, { status: 400 });
   }
 

@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireApiUser } from "@/lib/auth-guards";
-import { calcularVencimientos, type VencimientoEntrega } from "@/lib/seguimiento-evidencias";
+import type { VencimientoEntrega } from "@/lib/seguimiento-evidencias";
+import { ENTREGAS_SELECT, avisarEntregas, entregasDeAprendiz, tipoAviso } from "@/lib/entregas-aprendiz";
 import crypto from "crypto";
-import { sendAvisoPlazosEmail, sendRecordatorioReunionEmail, sendResumenSemanalEmail } from "@/lib/mailer";
+import { sendRecordatorioReunionEmail, sendResumenSemanalEmail } from "@/lib/mailer";
 import { datosResumenSemanal } from "@/lib/resumen-semanal";
 import { fechaEnColombia } from "@/lib/plazos-institucionales";
 import { recordatoriosPendientes } from "@/lib/recordatorio-reuniones";
@@ -13,9 +14,6 @@ export const dynamic = "force-dynamic";
 // Un correo por aprendiz con avisos, por SMTP y uno tras otro: el límite por defecto se queda corto.
 export const maxDuration = 60;
 
-const tipoAviso = (v: VencimientoEntrega): "VENCIDO" | "PROXIMO" =>
-  v.estado === "vencida" ? "VENCIDO" : "PROXIMO";
-
 const claveAviso = (clave: string, tipo: string, fechaLimite: Date) =>
   `${clave}|${tipo}|${fechaLimite.toISOString()}`;
 
@@ -23,27 +21,8 @@ const claveAviso = (clave: string, tipo: string, fechaLimite: Date) =>
 function cargarAprendices() {
   return prisma.user.findMany({
     where: { role: "APRENDIZ", ...USUARIO_REAL, estado: "ACTIVO", fechaInicioEtapaProductiva: { not: null } },
-    select: {
-      id: true,
-      nombres: true,
-      apellidos: true,
-      email: true,
-      estado: true,
-      fechaInicioEtapaProductiva: true,
-      fechaFinEtapaProductiva: true,
-      totalBitacoras: true,
-      bitacoraInicioTramo: true,
-      ficha: { select: { codigo: true, instructor: { select: { email: true } } } },
-      companyProfile: { select: { correoCoformador: true } },
-      concertacionFuncion: { select: { id: true } },
-      bitacoras: { select: { numero: true, estado: true } },
-      evaluaciones: {
-        // Un momento devuelto por el instructor (9 oct 2026) no cuenta como agendado.
-        where: { numero: { in: [2, 3] }, esExtraordinario: false, estado: { not: "RECHAZADA" } },
-        select: { numero: true },
-      },
-      avisosPlazo: { select: { clave: true, tipo: true, fechaLimite: true } },
-    },
+    // Las mismas entregas que el recordatorio y el llamado del instructor, más lo ya avisado.
+    select: { ...ENTREGAS_SELECT, avisosPlazo: { select: { clave: true, tipo: true, fechaLimite: true } } },
     orderBy: [{ nombres: "asc" }, { apellidos: "asc" }],
   });
 }
@@ -52,18 +31,7 @@ type AprendizAvisos = Awaited<ReturnType<typeof cargarAprendices>>[number];
 
 // Entregas de este aprendiz que todavía no se le han avisado, en el tipo que corresponde hoy.
 function avisosNuevos(a: AprendizAvisos, hoy: Date): VencimientoEntrega[] {
-  const vencimientos = calcularVencimientos({
-    hoy,
-    estadoAprendiz: a.estado,
-    fechaInicioEP: a.fechaInicioEtapaProductiva,
-    fechaFinEP: a.fechaFinEtapaProductiva,
-    concertacionAgendada: Boolean(a.concertacionFuncion),
-    bitacoras: a.bitacoras,
-    totalBitacoras: a.totalBitacoras,
-    bitacoraInicioTramo: a.bitacoraInicioTramo,
-    momento2Agendado: a.evaluaciones.some((e) => e.numero === 2),
-    momento3Agendado: a.evaluaciones.some((e) => e.numero === 3),
-  });
+  const vencimientos = entregasDeAprendiz(a, hoy);
   const yaAvisados = new Set(a.avisosPlazo.map((x) => claveAviso(x.clave, x.tipo, x.fechaLimite)));
   return vencimientos.filter((v) => !yaAvisados.has(claveAviso(v.clave, tipoAviso(v), v.fechaLimite)));
 }
@@ -145,25 +113,8 @@ export async function GET(request: Request) {
 
     if (enviar) {
       try {
-        const resultado = await sendAvisoPlazosEmail({
-          aprendizNombre: nombre,
-          aprendizEmail: a.email,
-          instructorEmail,
-          coformadorEmail,
-          avisos: nuevos,
-        });
-        destinatarios = resultado.destinatarios;
         // Se registra solo después de enviar: si el correo falla, mañana se vuelve a intentar.
-        await prisma.avisoPlazo.createMany({
-          data: nuevos.map((v) => ({
-            userId: a.id,
-            clave: v.clave,
-            tipo: tipoAviso(v),
-            fechaLimite: v.fechaLimite,
-            destinatarios: resultado.destinatarios.join(", "),
-          })),
-          skipDuplicates: true,
-        });
+        destinatarios = await avisarEntregas(a, nuevos);
       } catch (error) {
         console.error(`[cron/avisos-plazo] No se pudo avisar a ${nombre}:`, error);
         errores.push({ aprendiz: nombre, error: error instanceof Error ? error.message : String(error) });

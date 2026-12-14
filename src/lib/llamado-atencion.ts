@@ -12,6 +12,15 @@
 
 export const DIAS_ATRASO_LLAMADO = 15;
 export const ENTREGAS_ACUMULADAS_LLAMADO = 2;
+// Un solo llamado por aprendiz en este lapso: evita el doble clic y los llamados repetidos por el
+// mismo motivo. Lo usan el servidor (rechaza con 409) y el panel (no ofrece el botón).
+export const HORAS_ENTRE_LLAMADOS = 24;
+
+export function llamadoReciente(ultimo: Date | string | null, ahora = new Date()): boolean {
+  return ultimo !== null && ahora.getTime() - new Date(ultimo).getTime() < HORAS_ENTRE_LLAMADOS * 3_600_000;
+}
+
+export const SIN_CAUSAL_TEXTO = `Este aprendiz no tiene una entrega vencida hace más de ${DIAS_ATRASO_LLAMADO} días ni ${ENTREGAS_ACUMULADAS_LLAMADO} vencidas a la vez.`;
 
 export type CausalLlamado = "ATRASO_MAS_DE_15_DIAS" | "ENTREGAS_ACUMULADAS";
 
@@ -51,7 +60,7 @@ function fechaLarga(d: Date): string {
   return d.toLocaleDateString("es-CO", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" });
 }
 
-export function lineaEntregaVencida(e: EntregaParaLlamado): string {
+function lineaEntregaVencida(e: EntregaParaLlamado): string {
   return `${e.etiqueta} — venció el ${fechaLarga(e.fechaLimite)} (hace ${e.dias} ${plural(e.dias)})`;
 }
 

@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { EventoAgenda } from "@/lib/agenda-instructor";
+import { fechaEnColombia } from "@/lib/plazos-institucionales";
+import { toMinutes as minutos } from "@/lib/time";
 
 // Agenda del instructor, con la forma de un calendario: semana por horas y mes por días. Muestra lo
 // que SEPA sabe de su tiempo ocupado; el espacio en blanco es tiempo libre para agendar.
@@ -54,13 +56,7 @@ function lunesDe(iso: string): string {
   const d = aFecha(iso);
   return sumarDias(iso, -((d.getUTCDay() + 6) % 7));
 }
-function hoyColombia(): string {
-  return new Date().toLocaleDateString("en-CA", { timeZone: "America/Bogota" });
-}
-function minutos(hora: string): number {
-  const [h, m] = hora.split(":").map(Number);
-  return h * 60 + m;
-}
+const hoyColombia = () => fechaEnColombia(new Date());
 function etiquetaDia(iso: string): string {
   return aFecha(iso).toLocaleDateString("es-CO", { timeZone: "UTC", day: "numeric", month: "long" });
 }
@@ -95,8 +91,8 @@ export function AgendaInstructor() {
       const lunes = lunesDe(ancla);
       return { desde: lunes, hasta: sumarDias(lunes, 6), diasVisibles: 7 };
     }
-    const primero = `${ancla.slice(0, 7)}-01`;
-    const inicio = lunesDe(primero);
+    const primeroDelMes = `${ancla.slice(0, 7)}-01`;
+    const inicio = lunesDe(primeroDelMes);
     const ultimo = aIso(new Date(Date.UTC(Number(ancla.slice(0, 4)), Number(ancla.slice(5, 7)), 0)));
     const fin = sumarDias(lunesDe(ultimo), 6);
     return { desde: inicio, hasta: fin, diasVisibles: (aFecha(fin).getTime() - aFecha(inicio).getTime()) / 86400000 + 1 };
@@ -109,14 +105,14 @@ export function AgendaInstructor() {
       .then((res) => res.json().then((d) => ({ ok: res.ok, d })))
       .then(({ ok, d }) => {
         if (!vigente) return;
-        if (!ok) setRespuesta({ clave: `${desde}|${hasta}`, eventos: null, error: typeof d.error === "string" ? d.error : "No se pudo cargar la agenda." });
-        else setRespuesta({ clave: `${desde}|${hasta}`, eventos: d.eventos, error: null });
+        if (!ok) setRespuesta({ clave, eventos: null, error: typeof d.error === "string" ? d.error : "No se pudo cargar la agenda." });
+        else setRespuesta({ clave, eventos: d.eventos, error: null });
       })
-      .catch(() => vigente && setRespuesta({ clave: `${desde}|${hasta}`, eventos: null, error: "No se pudo cargar la agenda." }));
+      .catch(() => vigente && setRespuesta({ clave, eventos: null, error: "No se pudo cargar la agenda." }));
     return () => {
       vigente = false;
     };
-  }, [desde, hasta]);
+  }, [clave, desde, hasta]);
   const vigenteResp = respuesta && respuesta.clave === clave ? respuesta : null;
   const eventos = vigenteResp?.eventos ?? null;
   const error = vigenteResp?.error ?? null;
@@ -149,7 +145,6 @@ export function AgendaInstructor() {
   const horas = Array.from({ length: horaMax - horaMin }, (_, i) => horaMin + i);
 
   const dias = Array.from({ length: diasVisibles }, (_, i) => sumarDias(desde, i));
-  const cuentaDeLaSemana = todos.length;
 
   return (
     <div className="space-y-4">
@@ -210,7 +205,7 @@ export function AgendaInstructor() {
           </span>
         ))}
         <span className="ml-auto">
-          {vigenteResp === null ? "Cargando…" : `${cuentaDeLaSemana} reunion${cuentaDeLaSemana === 1 ? "" : "es"} · lo que está en blanco está libre`}
+          {vigenteResp === null ? "Cargando…" : `${todos.length} reunion${todos.length === 1 ? "" : "es"} · lo que está en blanco está libre`}
         </span>
       </div>
 

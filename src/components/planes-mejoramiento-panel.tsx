@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { StatBadge } from "@/components/stat-badge";
 import { FileUploadField } from "@/components/file-upload-field";
 import { PlanTarjeta, type PlanItem } from "@/components/plan-mejoramiento";
@@ -135,6 +135,7 @@ export function PlanesMejoramientoPanel({
   const [planes, setPlanes] = useState<PlanItem[] | null>(null);
   const [abierto, setAbierto] = useState(false);
   const [userId, setUserId] = useState("");
+  const precarga = useRef<AbortController | null>(null);
   const [borrador, setBorrador] = useState<Borrador>(BORRADOR_VACIO);
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [loading, setLoading] = useState(false);
@@ -238,8 +239,13 @@ export function PlanesMejoramientoPanel({
                 const id = e.target.value;
                 setUserId(id);
                 // Si SEPA tiene llamados de atención registrados de este aprendiz, los precarga en
-                // «Llamados previos» (solo si el instructor todavía no escribió nada).
-                fetch(`/api/instructor/llamados?aprendiz=${encodeURIComponent(id)}`)
+                // «Llamados previos» (solo si el instructor todavía no escribió nada). Si cambia de
+                // aprendiz antes de que llegue la respuesta, la anterior se descarta.
+                precarga.current?.abort();
+                if (!id || borrador.llamadosPrevios.trim()) return;
+                const control = new AbortController();
+                precarga.current = control;
+                fetch(`/api/instructor/llamados?aprendiz=${encodeURIComponent(id)}`, { signal: control.signal })
                   .then((res) => (res.ok ? res.json() : null))
                   .then((data) => {
                     if (data?.texto) {

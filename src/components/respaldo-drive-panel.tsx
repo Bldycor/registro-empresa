@@ -1,18 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { EstadoRespaldo, ResultadoTanda } from "@/lib/respaldo-drive";
 
-type Estado = {
-  configurado: boolean;
-  faltaCuenta: boolean;
-  faltaCarpeta: boolean;
-  total: number;
-  respaldados: number;
-  pendientes: number;
-  ultimoRespaldo: string | null;
-};
-
-type Error = { archivo: string; motivo: string };
+// Las fechas llegan como texto en el JSON.
+type Estado = { configurado: boolean; faltaCuenta: boolean; faltaCarpeta: boolean } & Partial<
+  Omit<EstadoRespaldo, "ultimoRespaldo"> & { ultimoRespaldo: string | null }
+>;
+type ErrorArchivo = ResultadoTanda["errores"][number];
+// Un error de configuración de Drive: uno solo para toda la copia, con qué hacer y, si lo hay, el enlace.
+type ErrorConexion = { texto: string; accion?: string; enlace?: string; enlaceTexto?: string };
 
 function fechaHora(iso: string): string {
   return new Date(iso).toLocaleString("es-CO", {
@@ -29,14 +26,10 @@ export function RespaldoDrivePanel() {
   const [estado, setEstado] = useState<Estado | null>(null);
   const [trabajando, setTrabajando] = useState(false);
   const [copiadosAhora, setCopiadosAhora] = useState(0);
-  const [errores, setErrores] = useState<Error[]>([]);
+  const [errores, setErrores] = useState<ErrorArchivo[]>([]);
   const [mensaje, setMensaje] = useState<{ ok: boolean; texto: string } | null>(null);
+  const [errorConexion, setErrorConexion] = useState<ErrorConexion | null>(null);
   const detener = useRef(false);
-
-  const cargar = useCallback(async () => {
-    const res = await fetch("/api/admin/respaldo");
-    if (res.ok) setEstado(await res.json());
-  }, []);
 
   useEffect(() => {
     let vigente = true;
@@ -51,19 +44,22 @@ export function RespaldoDrivePanel() {
   async function respaldar() {
     setTrabajando(true);
     setMensaje(null);
+    setErrorConexion(null);
     setErrores([]);
     setCopiadosAhora(0);
     detener.current = false;
     let acumulados = 0;
     let sinAvance = 0;
-    let ultimosErrores: Error[] = [];
+    let ultimosErrores: ErrorArchivo[] = [];
 
     // Cada llamada es una tanda de unos 50 s: se repite hasta que no quede nada o deje de avanzar.
     for (;;) {
       const res = await fetch("/api/admin/respaldo", { method: "POST" });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setMensaje({ ok: false, texto: typeof d.error === "string" ? d.error : "No se pudo copiar. Inténtalo de nuevo." });
+        const texto = typeof d.error === "string" ? d.error : "No se pudo copiar. Inténtalo de nuevo.";
+        if (d.tipo) setErrorConexion({ texto, accion: d.accion, enlace: d.enlace, enlaceTexto: d.enlaceTexto });
+        else setMensaje({ ok: false, texto });
         break;
       }
       acumulados += d.copiados;
@@ -90,9 +86,9 @@ export function RespaldoDrivePanel() {
         break;
       }
     }
+    // Cada tanda ya devolvió el estado al día: no hace falta volver a pedirlo.
     setErrores(ultimosErrores);
     setTrabajando(false);
-    await cargar();
   }
 
   if (estado === null) return <p className="text-sm text-zinc-500 dark:text-zinc-400">Cargando…</p>;
@@ -124,14 +120,17 @@ export function RespaldoDrivePanel() {
     );
   }
 
-  const avance = estado.total === 0 ? 100 : Math.round((estado.respaldados / estado.total) * 100);
+  const total = estado.total ?? 0;
+  const respaldados = estado.respaldados ?? 0;
+  const pendientes = estado.pendientes ?? 0;
+  const avance = total === 0 ? 100 : Math.round((respaldados / total) * 100);
 
   return (
     <div className="space-y-5">
       <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
           <p className="text-sm text-zinc-700 dark:text-zinc-300">
-            <span className="text-2xl font-semibold text-zinc-900 dark:text-zinc-50">{estado.respaldados}</span> de {estado.total}{" "}
+            <span className="text-2xl font-semibold text-zinc-900 dark:text-zinc-50">{respaldados}</span> de {total}{" "}
             archivos están en Drive
           </p>
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
@@ -151,11 +150,11 @@ export function RespaldoDrivePanel() {
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <button
             type="button"
-            disabled={trabajando || estado.pendientes === 0}
+            disabled={trabajando || pendientes === 0}
             onClick={respaldar}
             className="rounded-md bg-sena px-4 py-2 text-sm font-semibold text-white hover:bg-sena-oscuro disabled:opacity-60"
           >
-            {trabajando ? "Copiando…" : estado.pendientes === 0 ? "Todo está en Drive" : `Respaldar ahora (${estado.pendientes} pendientes)`}
+            {trabajando ? "Copiando…" : pendientes === 0 ? "Todo está en Drive" : `Respaldar ahora (${pendientes} pendientes)`}
           </button>
           {trabajando && (
             <>
@@ -176,6 +175,26 @@ export function RespaldoDrivePanel() {
           <p className={`mt-3 text-sm ${mensaje.ok ? "text-emerald-700 dark:text-emerald-400" : "text-red-600"}`}>{mensaje.texto}</p>
         )}
       </div>
+
+      {errorConexion && (
+        <div
+          role="alert"
+          className="space-y-2 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900 dark:border-red-900/50 dark:bg-red-900/20 dark:text-red-200"
+        >
+          <p className="font-semibold">{errorConexion.texto}</p>
+          {errorConexion.accion && <p>{errorConexion.accion}</p>}
+          {errorConexion.enlace && (
+            <a
+              href={errorConexion.enlace}
+              target={errorConexion.enlace.startsWith("http") ? "_blank" : undefined}
+              rel="noopener noreferrer"
+              className="inline-block rounded-md bg-sena px-3 py-1.5 text-sm font-semibold text-white hover:bg-sena-oscuro"
+            >
+              {errorConexion.enlaceTexto ?? "Abrir"}
+            </a>
+          )}
+        </div>
+      )}
 
       {errores.length > 0 && (
         <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900 dark:border-red-900/50 dark:bg-red-900/20 dark:text-red-200">

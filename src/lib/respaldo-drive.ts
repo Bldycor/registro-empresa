@@ -1,7 +1,9 @@
 import { prismaBase } from "@/lib/prisma-base";
 import { USUARIO_REAL } from "@/lib/entrenamiento";
-import type { Drive } from "@/lib/google-drive";
-import { rutaDeArchivo, type ArchivoOrigen } from "@/lib/respaldo-drive-plan";
+import type { Prisma } from "@/generated/prisma/client";
+import { enParalelo } from "@/lib/en-paralelo";
+import { ErrorDrive, type Drive } from "@/lib/google-drive";
+import { extensionDe, rutaDeArchivo, type ArchivoOrigen } from "@/lib/respaldo-drive-plan";
 
 // Copia de seguridad de las evidencias a Google Drive (13 dic 2026, decisión del usuario): la inicia
 // el administrador con un botón, copia solo lo que todavía no está en Drive y avanza por tandas
@@ -16,14 +18,9 @@ const APRENDIZ = {
     cedula: true,
     ficha: { select: { codigo: true, programa: true, instructor: { select: { nombres: true, apellidos: true } } } },
   },
-} as const;
+} satisfies Prisma.UserDefaultArgs;
 
-type AprendizDatos = {
-  nombres: string;
-  apellidos: string;
-  cedula: string;
-  ficha: { codigo: string; programa: string | null; instructor: { nombres: string; apellidos: string } | null } | null;
-};
+type AprendizDatos = Prisma.UserGetPayload<typeof APRENDIZ>;
 
 function origen(
   user: AprendizDatos,
@@ -46,7 +43,7 @@ function origen(
 const dosDigitos = (n: number) => String(n).padStart(2, "0");
 
 // Todos los archivos que los aprendices subieron, de todas las evidencias, sin repetir direcciones.
-export async function archivosDeAprendices(): Promise<ArchivoOrigen[]> {
+async function archivosDeAprendices(): Promise<ArchivoOrigen[]> {
   const real = { user: USUARIO_REAL };
   const con = <T extends string>(campo: T) => ({ ...real, [campo]: { not: null } });
 
@@ -101,20 +98,25 @@ export type EstadoRespaldo = {
   ultimoRespaldo: Date | null;
 };
 
-export async function estadoRespaldo(): Promise<EstadoRespaldo> {
+// Lo que falta por copiar, ordenado por carpeta: así los archivos de un mismo aprendiz van juntos y
+// cada ruta de carpetas se busca en Drive una sola vez por tanda.
+async function pendientesDeRespaldo() {
   const [todos, hechos, ultimo] = await Promise.all([
     archivosDeAprendices(),
     prismaBase.archivoRespaldado.findMany({ select: { url: true } }),
     prismaBase.archivoRespaldado.aggregate({ _max: { createdAt: true } }),
   ]);
   const copiados = new Set(hechos.map((h) => h.url));
-  const pendientes = todos.filter((a) => !copiados.has(a.url)).length;
-  return {
-    total: todos.length,
-    respaldados: todos.length - pendientes,
-    pendientes,
-    ultimoRespaldo: ultimo._max.createdAt,
-  };
+  const pendientes = todos
+    .filter((a) => !copiados.has(a.url))
+    .map((a) => ({ a, ruta: rutaDeArchivo(a) }))
+    .sort((x, y) => x.ruta.carpetas.join("/").localeCompare(y.ruta.carpetas.join("/")));
+  return { total: todos.length, pendientes, ultimoRespaldo: ultimo._max.createdAt };
+}
+
+export async function estadoRespaldo(): Promise<EstadoRespaldo> {
+  const { total, pendientes, ultimoRespaldo } = await pendientesDeRespaldo();
+  return { total, respaldados: total - pendientes.length, pendientes: pendientes.length, ultimoRespaldo };
 }
 
 export type ResultadoTanda = EstadoRespaldo & {
@@ -130,59 +132,57 @@ const TIPOS: Record<string, string> = {
   ".webp": "image/webp",
 };
 
-// Copia a Drive los archivos pendientes durante `limiteMs` y devuelve cómo va. Si un archivo falla
-// (la descarga, Drive), se anota y se sigue con los demás; el siguiente intento lo reintenta.
-export async function respaldarTanda(
-  drive: Drive,
-  opciones: { limiteMs: number; concurrencia?: number; descargar?: typeof fetch },
-): Promise<ResultadoTanda> {
-  const descargar = opciones.descargar ?? fetch;
-  const concurrencia = opciones.concurrencia ?? 4;
+const CONCURRENCIA = 4;
+
+// Copia a Drive los archivos pendientes durante `limiteMs` y devuelve cómo va. Si falla un archivo (no
+// se pudo descargar, Drive lo rechazó), se anota y se sigue; el siguiente intento lo reintenta. Si el
+// error es de configuración (`ErrorDrive.fatal`), se detiene y se lanza: es el mismo para todos.
+export async function respaldarTanda(drive: Drive, limiteMs: number): Promise<ResultadoTanda> {
   const inicio = Date.now();
+  const { total, pendientes, ultimoRespaldo } = await pendientesDeRespaldo();
 
-  const [todos, hechos] = await Promise.all([
-    archivosDeAprendices(),
-    prismaBase.archivoRespaldado.findMany({ select: { url: true } }),
-  ]);
-  const yaCopiados = new Set(hechos.map((h) => h.url));
-  const pendientes = todos.filter((a) => !yaCopiados.has(a.url));
-
-  let copiados = 0;
+  // Se escribe desde las tareas en paralelo; un objeto evita que TypeScript dé por fijo su valor inicial.
+  const r = { copiados: 0, ultimaCopia: null as Date | null, fatal: null as ErrorDrive | null };
   const errores: ResultadoTanda["errores"] = [];
 
-  async function copiar(a: ArchivoOrigen) {
-    const { carpetas, archivo } = rutaDeArchivo(a);
-    try {
-      const res = await descargar(a.url, { signal: AbortSignal.timeout(20_000) });
-      if (!res.ok) throw new Error(`No se pudo descargar el archivo (${res.status}).`);
-      const datos = new Uint8Array(await res.arrayBuffer());
-      const extension = archivo.slice(archivo.lastIndexOf(".")).toLowerCase();
-      const tipo = TIPOS[extension] ?? res.headers.get("content-type") ?? "application/octet-stream";
-      const carpetaId = await drive.carpeta(carpetas);
-      const driveId = await drive.subir({ carpetaId, nombre: archivo, tipo, datos });
-      await prismaBase.archivoRespaldado.create({
-        data: { url: a.url, driveId, ruta: [...carpetas, archivo].join(" / ") },
-      });
-      copiados += 1;
-    } catch (error) {
-      errores.push({
-        archivo: `${a.etiqueta} · ${a.aprendiz.apellidos} ${a.aprendiz.nombres}`,
-        motivo: error instanceof Error ? error.message.slice(0, 160) : "Error desconocido.",
-      });
-    }
-  }
+  await enParalelo(
+    pendientes,
+    CONCURRENCIA,
+    async ({ a, ruta: { carpetas, archivo } }) => {
+      try {
+        const res = await fetch(a.url, { signal: AbortSignal.timeout(20_000) });
+        if (!res.ok) throw new Error(`No se pudo descargar el archivo (${res.status}).`);
+        const datos = new Uint8Array(await res.arrayBuffer());
+        const tipo = TIPOS[extensionDe(a.url)] ?? res.headers.get("content-type") ?? "application/octet-stream";
+        const carpetaId = await drive.carpeta(carpetas);
+        const driveId = await drive.subir({ carpetaId, nombre: archivo, tipo, datos });
+        const fila = await prismaBase.archivoRespaldado.create({
+          data: { url: a.url, driveId, ruta: [...carpetas, archivo].join(" / ") },
+          select: { createdAt: true },
+        });
+        r.copiados += 1;
+        r.ultimaCopia = fila.createdAt;
+      } catch (error) {
+        if (error instanceof ErrorDrive && error.fatal) {
+          r.fatal ??= error;
+          return;
+        }
+        errores.push({
+          archivo: `${a.etiqueta} · ${a.aprendiz.apellidos} ${a.aprendiz.nombres}`,
+          motivo: error instanceof Error ? error.message.slice(0, 160) : "Error desconocido.",
+        });
+      }
+    },
+    () => r.fatal === null && Date.now() - inicio < limiteMs,
+  );
 
-  for (let i = 0; i < pendientes.length && Date.now() - inicio < opciones.limiteMs; i += concurrencia) {
-    await Promise.all(pendientes.slice(i, i + concurrencia).map(copiar));
-  }
-
-  const ultimo = await prismaBase.archivoRespaldado.aggregate({ _max: { createdAt: true } });
+  if (r.fatal) throw r.fatal;
   return {
-    total: todos.length,
-    respaldados: todos.length - pendientes.length + copiados,
-    pendientes: pendientes.length - copiados,
-    ultimoRespaldo: ultimo._max.createdAt,
-    copiados,
+    total,
+    respaldados: total - pendientes.length + r.copiados,
+    pendientes: pendientes.length - r.copiados,
+    ultimoRespaldo: r.ultimaCopia ?? ultimoRespaldo,
+    copiados: r.copiados,
     errores,
   };
 }

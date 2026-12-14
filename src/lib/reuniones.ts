@@ -48,14 +48,19 @@ export function destinatariosReunion(p: {
   instructorCorreoCalendario?: string | null;
   coformadorEmail: string | null | undefined;
 }): string[] {
-  const lista = [
+  return correosUnicos([
     p.tipo === "CONCERTACION" ? correoCoordinacionCitaciones() : null,
     p.instructorEmail,
     p.instructorCorreoCalendario,
     p.aprendizEmail,
     p.coformadorEmail,
-  ];
-  const vistos = new Set<string>();
+  ]);
+}
+
+// Limpia una lista de correos: sin vacíos, sin repetidos (sin distinguir mayúsculas), sin direcciones
+// mal escritas y sin las de `excluir` (p. ej. el destinatario principal, para las copias).
+export function correosUnicos(lista: (string | null | undefined)[], excluir: string[] = []): string[] {
+  const vistos = new Set(excluir.map((c) => c.trim().toLowerCase()));
   const resultado: string[] = [];
   for (const correo of lista) {
     const limpio = (correo ?? "").trim();

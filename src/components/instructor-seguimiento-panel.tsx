@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { StatBadge } from "@/components/stat-badge";
 import type { EstadoSeguimiento } from "@/lib/seguimiento-evidencias";
-import { causalLlamadoTexto, type CausalLlamado } from "@/lib/llamado-atencion";
+import { causalLlamadoTexto, llamadoReciente, type CausalLlamado } from "@/lib/llamado-atencion";
 
 type ChecklistItem = {
   clave: string;
@@ -49,11 +49,6 @@ type Aprendiz = {
   llamadosPrevios: number;
   ultimoLlamado: string | null;
 };
-
-const MS_DIA = 24 * 60 * 60 * 1000;
-// El servidor no acepta dos llamados en 24 horas: no se ofrece el botón en ese lapso.
-const llamadoReciente = (a: { ultimoLlamado: string | null }) =>
-  a.ultimoLlamado !== null && Date.now() - new Date(a.ultimoLlamado).getTime() < MS_DIA;
 
 function textoEntrega(e: Aprendiz["entregas"][number]): string {
   if (e.estado === "vencida") return `${e.etiqueta} (vencida hace ${e.dias} d)`;
@@ -173,6 +168,12 @@ export function InstructorSeguimientoPanel() {
     );
   }
 
+  // Cualquier cambio en la selección invalida la confirmación y el resultado del envío anterior.
+  function reiniciarEnvio() {
+    setConfirmandoEnvio(false);
+    setResultadoEnvio(null);
+  }
+
   async function enviarRecordatorios() {
     setEnviando(true);
     setResultadoEnvio(null);
@@ -236,8 +237,7 @@ export function InstructorSeguimientoPanel() {
   }
 
   function alternarSeleccion(id: string) {
-    setConfirmandoEnvio(false);
-    setResultadoEnvio(null);
+    reiniciarEnvio();
     setSeleccion((prev) => {
       const nueva = new Set(prev);
       if (nueva.has(id)) nueva.delete(id);
@@ -287,8 +287,7 @@ export function InstructorSeguimientoPanel() {
 
   // Quiénes de los que se ven pueden recibir el recordatorio: los que tienen entregas por cumplir.
   const recordables = visibles.filter((a) => a.entregas.length > 0);
-  const seleccionadosVisibles = recordables.filter((a) => seleccion.has(a.id));
-  const todosSeleccionados = recordables.length > 0 && seleccionadosVisibles.length === recordables.length;
+  const todosSeleccionados = recordables.length > 0 && recordables.every((a) => seleccion.has(a.id));
 
   const mensajeVacio: Record<typeof filtro, string> = {
     ATRASADOS: "Nadie tiene atrasos ahora mismo.",
@@ -356,8 +355,7 @@ export function InstructorSeguimientoPanel() {
                 type="checkbox"
                 checked={todosSeleccionados}
                 onChange={() => {
-                  setConfirmandoEnvio(false);
-                  setResultadoEnvio(null);
+                  reiniciarEnvio();
                   setSeleccion(todosSeleccionados ? new Set() : new Set(recordables.map((a) => a.id)));
                 }}
               />
@@ -401,14 +399,10 @@ export function InstructorSeguimientoPanel() {
               </button>
             </div>
           )}
-          {resultadoEnvio && (
-            <p className={`mt-2 text-xs ${resultadoEnvio.ok ? "text-emerald-700 dark:text-emerald-400" : "text-red-600"}`}>
-              {resultadoEnvio.texto}
-            </p>
-          )}
         </div>
       )}
-      {recordables.length === 0 && resultadoEnvio && (
+      {/* Fuera de la barra: tras enviar, la barra puede desaparecer (nadie queda con entregas por cumplir). */}
+      {resultadoEnvio && (
         <p className={`text-xs ${resultadoEnvio.ok ? "text-emerald-700 dark:text-emerald-400" : "text-red-600"}`}>
           {resultadoEnvio.texto}
         </p>
@@ -509,7 +503,7 @@ export function InstructorSeguimientoPanel() {
                         {a.llamadosPrevios === 1 ? "" : "s"}.
                       </p>
                     )}
-                    {a.llamadoCausal && llamadoAbierto !== a.id && !llamadoReciente(a) && (
+                    {a.llamadoCausal && llamadoAbierto !== a.id && !llamadoReciente(a.ultimoLlamado) && (
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="rounded-full bg-red-100 px-2 py-0.5 font-medium text-red-800 dark:bg-red-900/30 dark:text-red-300">
                           {causalLlamadoTexto[a.llamadoCausal]}
