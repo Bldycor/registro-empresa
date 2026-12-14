@@ -491,6 +491,7 @@ export async function sendDevolucionMomentoEmail(params: {
   motivo: string;
   anteriorPendiente: boolean;
   reunionCancelada: boolean;
+  anotaciones?: number;
 }) {
   const from = process.env.EMAIL_FROM || "no-responder@registro-empresa.local";
   const correo = componerDevolucionMomento({ ...params, appUrl: urlApp("/formulario/etapa-productiva/evaluaciones") });
@@ -545,6 +546,7 @@ export async function sendRechazoEvidenciaEmail(params: {
   revisorNombre: string;
   revisorRol: string;
   observacion: string | null;
+  anotaciones?: number;
 }) {
   const from = process.env.EMAIL_FROM || "no-responder@registro-empresa.local";
   const correo = componerRechazoEvidencia({ ...params, loginUrl: urlApp("/login") });

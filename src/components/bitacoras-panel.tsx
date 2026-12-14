@@ -9,6 +9,7 @@ import type { EstadoCupoBitacora } from "@/lib/seguimiento-evidencias";
 import { PlazoBadge } from "@/components/plazo-badge";
 import { formatoMomento } from "@/lib/plazos-institucionales";
 import { nivelRiesgoARLLabel, type NivelRiesgoARLValue } from "@/lib/validations";
+import { AnotacionesPdf } from "@/components/anotaciones-pdf";
 
 type Bitacora = {
   id: string;
@@ -234,6 +235,7 @@ export function BitacorasPanel({ aprendizId = null }: { aprendizId?: string | nu
                         Ver bitácora adjunta
                       </a>
                     )}
+                    <AnotacionesPdf tipo="BITACORA" id={b.id} />
                   </div>
                   <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
                     {/* La antigüedad corre desde que el aprendiz la entregó: es lo que el

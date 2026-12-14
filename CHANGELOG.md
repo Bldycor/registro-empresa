@@ -10,6 +10,7 @@ etiquetar versiones, cada mes pasará a ser una entrada `[x.y.z]`.
 ## [Diciembre 2026] - 2026-12-13
 
 ### Added
+- **Anotaciones sobre el PDF de una evidencia:** quien la revisa hace clic en un punto del documento y escribe qué corregir, sin tocar el PDF original. En las seis evidencias en PDF (Alternativa EP, Formalización, el GFPI-F-023 de los tres Momentos, Bitácoras y Certificación del empresario). Mientras la evidencia está pendiente son un borrador que solo ven los revisores; al avalarla, rechazarla o devolverla se publican, el aprendiz las ve con «Ver anotaciones del revisor» y quedan fijas. El correo de rechazo y el de devolución de un Momento dicen cuántas hay. Si el aprendiz sube otro archivo, las del anterior se conservan como «envíos anteriores».
 - **Llamado de atención verbal** desde Seguimiento: cuando una entrega del aprendiz (bitácora o Momento) lleva más de 15 días vencida, o tiene dos o más vencidas a la vez, el instructor puede enviarle un correo redactado con el reglamento del aprendiz (Acuerdo 009), con copia a él y a Coordinación. Cada llamado queda registrado y el plan de mejoramiento lo trae precargado.
 - **Recordatorio de entregas por correo, masivo:** a todo un grupo (filtrando por ficha) o a los aprendices que el instructor elija, con lo que a cada uno le falta entregar.
 - **Mi agenda:** las reuniones del instructor (Concertaciones, Momentos 2 y 3, extraordinarias y sesiones grupales) en un calendario por semana o por mes, con las horas ocupadas de cada día.

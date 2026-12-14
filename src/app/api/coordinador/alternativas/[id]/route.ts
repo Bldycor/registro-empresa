@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireApiUser } from "@/lib/auth-guards";
+import { publicarAnotaciones } from "@/lib/anotaciones-pdf";
 import { calcularFechaFinConTiempoPrevio } from "@/lib/etapa-productiva-fechas";
 import { evaluarRequisitosAval, requisitosPendientes } from "@/lib/requisitos-aval";
 import { fechaEnColombia } from "@/lib/plazos-institucionales";
@@ -177,12 +178,16 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     return updated;
   });
 
+  // Decidida la evidencia, las anotaciones del revisor sobre su PDF se publican: el aprendiz las ve.
+  const anotaciones = await publicarAnotaciones("ALTERNATIVA", id);
+
   // Al rechazar, se avisa por correo al aprendiz, a su instructor y a su coformador (10 nov 2026).
   const aviso =
     d.estado === "RECHAZADA"
       ? await notificarRechazoEvidencia({
           aprendizId: seleccion.userId,
           evidencia: { tipo: "ALTERNATIVA" },
+          anotaciones,
           observacion: d.observacionesAval,
           revisor: user,
         })

@@ -8,6 +8,7 @@ import { PlantillaEnlace, PLANTILLA_EVALUACION } from "@/components/plantilla-en
 import { PlanesAprendiz } from "@/components/plan-mejoramiento";
 import { FormatoEP } from "@/components/formato-ep";
 import { mensajeOrden } from "@/lib/orden-momentos";
+import { AnotacionesPdf } from "@/components/anotaciones-pdf";
 
 export const dynamic = "force-dynamic";
 
@@ -138,16 +139,19 @@ export default async function EtapaProductivaPage() {
             })) ?? []
           }
         />
+        {concertacion && <AnotacionesPdf tipo="CONCERTACION" id={concertacion.id} soloSiHay />}
         <FormatoEP momento={1} />
       </div>
 
       <div className="w-full max-w-2xl">
         <EvaluacionMomento numero={2} data={mapEvaluacion(2)} instructorNombre={instructorNombre} bloqueoOrden={bloqueoM2} />
+        {m2 && <AnotacionesPdf tipo="EVALUACION" id={m2.id} soloSiHay />}
         {(!bloqueoM2 || m2?.estado === "APROBADA") && <FormatoEP momento={2} />}
       </div>
 
       <div className="w-full max-w-2xl">
         <EvaluacionMomento numero={3} data={mapEvaluacion(3)} instructorNombre={instructorNombre} bloqueoOrden={bloqueoM3} />
+        {m3 && <AnotacionesPdf tipo="EVALUACION" id={m3.id} soloSiHay />}
         {(!bloqueoM3 || m3?.estado === "APROBADA") && <FormatoEP momento={3} />}
       </div>
 

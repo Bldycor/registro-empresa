@@ -3,6 +3,8 @@ import type { Expediente } from "@/lib/expediente";
 import type { EstadoSeguimiento } from "@/lib/seguimiento-evidencias";
 import { formatoMomento } from "@/lib/plazos-institucionales";
 import { etiquetaOrigenPlan } from "@/lib/momentos";
+import { AnotacionesPdf } from "@/components/anotaciones-pdf";
+import type { TipoEvidenciaPdf } from "@/lib/anotaciones-pdf-reglas";
 import {
   alternativaEtapaProductivaLabel,
   estadoAprendizLabel,
@@ -78,12 +80,20 @@ function Dato({ etiqueta, children }: { etiqueta: string; children: React.ReactN
   );
 }
 
-function Archivo({ url }: { url: string | null | undefined }) {
+// Con `evidencia`, al lado va el botón de las anotaciones publicadas sobre el PDF (si hay alguna).
+function Archivo({ url, evidencia }: { url: string | null | undefined; evidencia?: { tipo: TipoEvidenciaPdf; id: string } }) {
   if (!url) return <span className="text-zinc-400">—</span>;
   return (
-    <a href={url} target="_blank" rel="noopener noreferrer" className="text-emerald-700 underline dark:text-emerald-500">
-      Ver archivo
-    </a>
+    <>
+      <a href={url} target="_blank" rel="noopener noreferrer" className="text-emerald-700 underline dark:text-emerald-500">
+        Ver archivo
+      </a>
+      {evidencia && (
+        <span className="ml-2 inline-block align-middle print:hidden">
+          <AnotacionesPdf tipo={evidencia.tipo} id={evidencia.id} soloSiHay />
+        </span>
+      )}
+    </>
   );
 }
 
@@ -259,7 +269,7 @@ export function ExpedienteAprendiz({ expediente: e, propio = false }: { expedien
                 </div>
                 <p className="text-sm text-zinc-700 dark:text-zinc-300">
                   Solicitada el {dia(s.fechaSolicitud)} · Ejecución del {dia(s.fechaInicioEjecucion)} al {dia(s.fechaFinEjecucion)} ·{" "}
-                  <Archivo url={s.archivoUrl} />
+                  <Archivo url={s.archivoUrl} evidencia={{ tipo: "ALTERNATIVA", id: s.id }} />
                 </p>
                 <Aval fechaAval={s.fechaAval} avaladoPor={s.avaladoPor} />
                 <Nota etiqueta="Observaciones" texto={s.observacionesAval} />
@@ -281,7 +291,7 @@ export function ExpedienteAprendiz({ expediente: e, propio = false }: { expedien
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-sm text-zinc-800 dark:text-zinc-200">
                 {e.formalizacionEtapaProductiva.tipoDocumento} · {dia(e.formalizacionEtapaProductiva.fecha)} ·{" "}
-                <Archivo url={e.formalizacionEtapaProductiva.archivoUrl} />
+                <Archivo url={e.formalizacionEtapaProductiva.archivoUrl} evidencia={{ tipo: "FORMALIZACION", id: e.formalizacionEtapaProductiva.id }} />
               </p>
               <Estado estado={e.formalizacionEtapaProductiva.estado} />
             </div>
@@ -321,7 +331,7 @@ export function ExpedienteAprendiz({ expediente: e, propio = false }: { expedien
             />
             {e.concertacionFuncion.archivoUrl && (
               <p className="text-sm text-zinc-700 dark:text-zinc-300">
-                Formato GFPI-F-023 firmado: <Archivo url={e.concertacionFuncion.archivoUrl} />
+                Formato GFPI-F-023 firmado: <Archivo url={e.concertacionFuncion.archivoUrl} evidencia={{ tipo: "CONCERTACION", id: e.concertacionFuncion.id }} />
               </p>
             )}
             {e.concertacionFuncion.variables.length > 0 && (
@@ -360,7 +370,7 @@ export function ExpedienteAprendiz({ expediente: e, propio = false }: { expedien
                 </td>
                 <td className={td}>{b.observaciones ?? ""}</td>
                 <td className={td}>
-                  <Archivo url={b.archivoUrl} />
+                  <Archivo url={b.archivoUrl} evidencia={{ tipo: "BITACORA", id: b.id }} />
                 </td>
               </tr>
             ))}
@@ -411,7 +421,7 @@ export function ExpedienteAprendiz({ expediente: e, propio = false }: { expedien
                 <Nota etiqueta="Comentario del aprendiz" texto={m.retroalimentacionAprendiz} />
                 {m.archivoUrl && (
                   <p className="text-sm text-zinc-700 dark:text-zinc-300">
-                    Formato GFPI-F-023 firmado: <Archivo url={m.archivoUrl} />
+                    Formato GFPI-F-023 firmado: <Archivo url={m.archivoUrl} evidencia={{ tipo: "EVALUACION", id: m.id }} />
                   </p>
                 )}
               </div>
@@ -452,7 +462,7 @@ export function ExpedienteAprendiz({ expediente: e, propio = false }: { expedien
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-sm text-zinc-800 dark:text-zinc-200">
-                {dia(e.certificacionEmpresario.fecha)} · <Archivo url={e.certificacionEmpresario.archivoUrl} />
+                {dia(e.certificacionEmpresario.fecha)} · <Archivo url={e.certificacionEmpresario.archivoUrl} evidencia={{ tipo: "CERTIFICACION", id: e.certificacionEmpresario.id }} />
               </p>
               <Estado estado={e.certificacionEmpresario.estado} />
             </div>

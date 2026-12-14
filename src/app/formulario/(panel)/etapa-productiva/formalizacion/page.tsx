@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth-guards";
 import { FormalizacionForm } from "@/components/formalizacion-form";
+import { AnotacionesPdf } from "@/components/anotaciones-pdf";
 
 export const dynamic = "force-dynamic";
 
@@ -54,6 +55,9 @@ export default async function FormalizacionPage() {
               Observaciones del instructor: {formalizacion.observaciones}
             </p>
           )}
+          <div className="mt-2">
+            <AnotacionesPdf tipo="FORMALIZACION" id={formalizacion.id} soloSiHay />
+          </div>
         </div>
       )}
 

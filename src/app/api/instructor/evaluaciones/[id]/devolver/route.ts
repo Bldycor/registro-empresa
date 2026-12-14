@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireApiUser } from "@/lib/auth-guards";
+import { publicarAnotaciones } from "@/lib/anotaciones-pdf";
 import { momentoAnteriorEvaluado } from "@/lib/orden-momentos";
 import { sendDevolucionMomentoEmail } from "@/lib/mailer";
 import { HORARIO_LIBERADO } from "@/lib/momentos";
@@ -90,6 +91,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     return NextResponse.json({ error: "Este momento cambió mientras tanto: recarga la página." }, { status: 409 });
   }
 
+  // Devuelto el momento, las anotaciones del instructor sobre su formato se publican: el aprendiz las ve.
+  const anotaciones = await publicarAnotaciones("EVALUACION", id);
+
   const numero = evaluacion.numero as 2 | 3;
   const instructor = evaluacion.user.ficha?.instructor;
   // Cancelar el evento y revisar el momento anterior no dependen uno del otro.
@@ -123,6 +127,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       numero,
       motivo: parsed.data.motivo,
       anteriorPendiente: !anterior.ok,
+      anotaciones,
     });
   } catch (error) {
     correoEnviado = false;

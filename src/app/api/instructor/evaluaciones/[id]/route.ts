@@ -2,6 +2,7 @@ import { after, NextResponse } from "next/server";
 import { variableCategoria } from "@/lib/evaluacion-variables";
 import { prisma } from "@/lib/prisma";
 import { requireApiUser } from "@/lib/auth-guards";
+import { publicarAnotaciones } from "@/lib/anotaciones-pdf";
 import { copiaSellada, datosFirma, huellaArchivo } from "@/lib/firma-aval";
 import { declaracionFirma, MENSAJE_FALTA_DECLARACION } from "@/lib/firma-aval-texto";
 import { EvaluacionRubricaSchema } from "@/lib/validations";
@@ -177,6 +178,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     const origen = new URL(request.url).origin;
     after(() => copiaSellada(firma.codigo, origen).then(() => undefined).catch(() => undefined));
   }
+
+  // Avalado el momento, las anotaciones del instructor sobre el formato se publican.
+  if (d.finalizar) await publicarAnotaciones("EVALUACION", id);
 
   const evaluacion = await prisma.evaluacion.findUnique({
     where: { id },

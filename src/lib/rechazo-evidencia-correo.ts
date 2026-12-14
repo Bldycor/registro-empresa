@@ -2,6 +2,7 @@
 // pura: es lo único de este aviso que se puede probar en local, porque el correo solo sale en
 // producción. Texto formal y conciso: qué se rechazó, quién, la observación tal como se escribió, la
 // urgencia de corregir y volver a subir en PDF totalmente diligenciado, y el enlace de ingreso.
+import { textoCantidadAnotaciones } from "@/lib/anotaciones-pdf-reglas";
 
 export type EvidenciaRechazada =
   | { tipo: "ALTERNATIVA" }
@@ -35,6 +36,8 @@ export function componerRechazoEvidencia(p: {
   revisorRol: string;
   // Lo que escribió el revisor. Es opcional al rechazar: si no hay, el correo lo dice; no se inventa.
   observacion: string | null;
+  // Anotaciones que el revisor dejó sobre el PDF (13 dic 2026). 0 o ausente: no se menciona.
+  anotaciones?: number;
   // Enlace de ingreso a SEPA.
   loginUrl: string;
 }): { subject: string; text: string; html: string } {
@@ -43,6 +46,11 @@ export function componerRechazoEvidencia(p: {
   const hecho = `Le informamos que su evidencia «${nombre}» fue rechazada por ${p.revisorNombre}, ${p.revisorRol}.`;
   const sinObservacion =
     "El revisor no registró una observación. Comuníquese con su instructor de seguimiento para conocer el motivo.";
+  const n = p.anotaciones ?? 0;
+  const anotado =
+    n > 0
+      ? `Además, el revisor dejó ${textoCantidadAnotaciones(n)} sobre su documento, en los puntos que debe corregir. Las ve en SEPA, en esa misma evidencia, con «Ver anotaciones del revisor».`
+      : null;
   const urgencia =
     "Es urgente que la corrija y la suba nuevamente a SEPA, en PDF y totalmente diligenciada. Mientras no sea avalada, la evidencia no cuenta como entregada en su seguimiento.";
   const donde = `Después de ingresar, abra la pestaña «${pestana}».`;
@@ -58,6 +66,7 @@ export function componerRechazoEvidencia(p: {
       "",
       observacion ? `Observación: ${observacion}` : sinObservacion,
       "",
+      ...(anotado ? [anotado, ""] : []),
       urgencia,
       "",
       `Ingreso a SEPA: ${p.loginUrl}`,
@@ -73,6 +82,7 @@ export function componerRechazoEvidencia(p: {
       observacion
         ? `<p><strong>Observación:</strong> ${escaparHtml(observacion).replace(/\n/g, "<br>")}</p>`
         : `<p>${escaparHtml(sinObservacion)}</p>`,
+      ...(anotado ? [`<p>${escaparHtml(anotado)}</p>`] : []),
       `<p><strong>${escaparHtml(urgencia)}</strong></p>`,
       `<p><a href="${escaparHtml(p.loginUrl)}">Ingresar a SEPA</a><br>${escaparHtml(donde)}</p>`,
       `<p>${escaparHtml(copia)}</p>`,

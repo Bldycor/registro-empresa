@@ -29,7 +29,7 @@ const APRENDIZ: GuiaRol = {
         },
         {
           opcion: "Bitácoras",
-          que: "Registras las actividades que realizas (formato GFPI-F-147). Son seis bitácoras, una por cada mes de los seis de práctica. Puedes descargar la plantilla oficial desde esa misma pantalla, y al adjuntar tu bitácora firmada en PDF el sistema toma de ella las actividades realizadas y te las deja diligenciadas.",
+          que: "Registras las actividades que realizas (formato GFPI-F-147). Son seis bitácoras, una por cada mes de los seis de práctica. Puedes descargar la plantilla oficial desde esa misma pantalla, y al adjuntar tu bitácora firmada en PDF el sistema toma de ella las actividades realizadas y te las deja diligenciadas. Cuando tu instructor decide una evidencia y dejó notas sobre el documento, aparece «Ver anotaciones del revisor»: muestra tu PDF con cada nota en el punto que debes corregir (lo mismo en las demás evidencias).",
         },
         {
           opcion: "Evaluaciones",
@@ -102,7 +102,7 @@ const INSTRUCTOR: GuiaRol = {
         { opcion: "Formalizaciones", que: "Apruebas o devuelves el documento que formaliza el vínculo con la empresa." },
         {
           opcion: "Bitácoras",
-          que: "Revisas cada bitácora y la apruebas o la devuelves con observaciones para que el aprendiz la corrija.",
+          que: "Revisas cada bitácora y la apruebas o la devuelves con observaciones para que el aprendiz la corrija. Con «Anotaciones en el PDF» haces clic en el punto del documento que debe corregir y escribes la nota (sirve igual en las demás evidencias): son un borrador que solo ves tú hasta que la avalas, la rechazas o la devuelves; ahí el aprendiz las ve y quedan fijas.",
         },
         {
           opcion: "Evaluaciones",

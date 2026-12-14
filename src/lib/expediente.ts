@@ -76,6 +76,7 @@ export async function cargarExpediente(userId: string) {
       },
       formalizacionEtapaProductiva: {
         select: {
+          id: true,
           tipoDocumento: true,
           archivoUrl: true,
           fecha: true,
@@ -109,6 +110,7 @@ export async function cargarExpediente(userId: string) {
       },
       bitacoras: {
         select: {
+          id: true,
           numero: true,
           periodoDesde: true,
           periodoHasta: true,
@@ -150,6 +152,7 @@ export async function cargarExpediente(userId: string) {
       },
       certificacionEmpresario: {
         select: {
+          id: true,
           archivoUrl: true,
           fecha: true,
           estado: true,

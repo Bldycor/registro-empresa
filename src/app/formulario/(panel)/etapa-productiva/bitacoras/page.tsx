@@ -115,6 +115,7 @@ async function BitacorasPanelServer({
       },
       existing: existente
         ? {
+            id: existente.id,
             fechaEntrega: existente.fechaEntrega?.toISOString() ?? null,
             estado: existente.estado as "PENDIENTE" | "APROBADA" | "RECHAZADA",
             observaciones: existente.observaciones,

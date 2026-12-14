@@ -3,6 +3,7 @@
 // red, así que se puede probar sin SMTP: en local las variables de correo están enmascaradas.
 import type { EventAttributes } from "ics";
 import { NOMBRE_MOMENTO } from "@/lib/momentos";
+import { textoCantidadAnotaciones } from "@/lib/anotaciones-pdf-reglas";
 
 // Fecha "YYYY-MM-DD" y horas "HH:mm", tal como las guarda la app.
 export type HorarioReunion = { fecha: string; horaInicio: string; horaFin: string };
@@ -337,9 +338,14 @@ export function componerDevolucionMomento(p: {
   motivo: string;
   anteriorPendiente: boolean;
   reunionCancelada: boolean;
+  // Anotaciones del instructor sobre el formato (13 dic 2026). 0 o ausente: no se mencionan.
+  anotaciones?: number;
   appUrl: string;
 }): { subject: string; text: string; html: string } {
   const momento = NOMBRE_MOMENTO[p.numero];
+  const n = p.anotaciones ?? 0;
+  const anotado =
+    n > 0 ? `Tu instructor dejó ${textoCantidadAnotaciones(n)} sobre tu formato; las ves en SEPA con «Ver anotaciones del revisor».` : "";
   const anterior = NOMBRE_MOMENTO[(p.numero - 1) as 1 | 2];
   const queHacer = p.anteriorPendiente
     ? `Primero debe quedar evaluado el ${anterior}: agéndalo o completa su formato y, cuando tu instructor lo evalúe, vuelve a agendar el ${momento}.`
@@ -354,6 +360,7 @@ export function componerDevolucionMomento(p: {
       "",
       `Motivo: ${p.motivo}`,
       "",
+      ...(anotado ? [anotado, ""] : []),
       `Qué hacer: ${queHacer}`,
       "",
       `Entra a SEPA: ${p.appUrl}`,
@@ -362,6 +369,7 @@ export function componerDevolucionMomento(p: {
       `<p>Hola ${escaparHtml(p.aprendizNombre)},</p>`,
       `<p><strong>${escaparHtml(p.instructorNombre)}</strong> devolvió tu ${escaparHtml(momento)}: no quedó evaluado.${cancelada ? ` ${escaparHtml(cancelada)}` : ""}</p>`,
       `<p><strong>Motivo:</strong> ${escaparHtml(p.motivo)}</p>`,
+      ...(anotado ? [`<p>${escaparHtml(anotado)}</p>`] : []),
       `<p><strong>Qué hacer:</strong> ${escaparHtml(queHacer)}</p>`,
       `<p><a href="${escaparHtml(p.appUrl)}">Abrir mis evaluaciones en SEPA</a></p>`,
     ].join("\n"),

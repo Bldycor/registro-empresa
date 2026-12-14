@@ -1,6 +1,7 @@
 import { after, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireApiUser } from "@/lib/auth-guards";
+import { publicarAnotaciones } from "@/lib/anotaciones-pdf";
 import { ConcertacionRubricaSchema } from "@/lib/validations";
 import { catalogoDelAprendiz, problemaEnPlan } from "@/lib/competencias-validas";
 import { copiaSellada, datosFirma, huellaArchivo } from "@/lib/firma-aval";
@@ -128,6 +129,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     const origen = new URL(request.url).origin;
     after(() => copiaSellada(firma.codigo, origen).then(() => undefined).catch(() => undefined));
   }
+
+  // Avalado el momento, las anotaciones del instructor sobre el formato se publican.
+  if (d.finalizar) await publicarAnotaciones("CONCERTACION", id);
 
   const concertacion = await prisma.concertacionFuncion.findUnique({
     where: { id },

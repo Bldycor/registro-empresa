@@ -448,6 +448,7 @@ model User {
   planesMejoramiento          PlanMejoramiento[]            @relation("AprendizPlanesMejoramiento")
   llamadosAtencion            LlamadoAtencion[]             @relation("AprendizLlamados")
   llamadosEnviados            LlamadoAtencion[]             @relation("InstructorLlamados")
+  anotacionesPdf              AnotacionPdf[]                @relation("AprendizAnotacionesPdf")
   planesMejoramientoCreados   PlanMejoramiento[]            @relation("PlanMejoramientoCreadoPor")
   planesMejoramientoAutorizados PlanMejoramiento[]          @relation("PlanMejoramientoAutorizadoPor")
   planesMejoramientoCerrados  PlanMejoramiento[]            @relation("PlanMejoramientoCerradoPor")
@@ -1134,6 +1135,48 @@ enum CausalLlamadoAtencion {
 // del usuario). El correo sale al aprendiz con copia al instructor y a Coordinación, y este registro
 // es la constancia: el plan de mejoramiento muestra cuántos lleva el aprendiz. Antes SEPA no los
 // llevaba y el instructor los anotaba a mano en el plan.
+// Evidencias en PDF que admiten anotaciones del revisor (13 dic 2026).
+enum TipoEvidenciaPdf {
+  ALTERNATIVA
+  FORMALIZACION
+  CONCERTACION
+  BITACORA
+  EVALUACION
+  CERTIFICACION
+}
+
+// Anotación del revisor sobre el PDF de una evidencia (13 dic 2026, decisiones del usuario): un punto
+// de una página con una nota. El PDF original no se toca. Mientras la evidencia está pendiente es un
+// borrador que solo ven los revisores; al avalarla, rechazarla o devolverla se publica
+// (`publicadaEn`), el aprendiz la ve y queda fija como constancia. Va atada al archivo (`archivoUrl`):
+// si el aprendiz envía otro PDF, las del anterior se conservan con ese archivo.
+model AnotacionPdf {
+  id            String           @id @default(cuid())
+  evidenciaTipo TipoEvidenciaPdf
+  evidenciaId   String
+  archivoUrl    String
+
+  userId String
+  user   User   @relation("AprendizAnotacionesPdf", fields: [userId], references: [id], onDelete: Cascade)
+
+  // Quién la escribió, copiado como texto (igual que la auditoría): la constancia sobrevive al borrado de la cuenta.
+  autorId     String
+  autorNombre String
+
+  // Página desde 1; x e y, de 0 a 1 desde la esquina superior izquierda de la página.
+  pagina Int
+  x      Float
+  y      Float
+  texto  String
+
+  publicadaEn DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([evidenciaTipo, evidenciaId])
+  @@index([userId])
+}
+
 model LlamadoAtencion {
   id     String @id @default(cuid())
   userId String

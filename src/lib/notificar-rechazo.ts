@@ -54,6 +54,8 @@ export async function notificarRechazoEvidencia(p: {
   evidencia: EvidenciaRechazada;
   observacion: string | null | undefined;
   revisor: { nombres: string; apellidos: string; role: string };
+  // Anotaciones del revisor sobre el PDF, recién publicadas: el correo dice cuántas hay.
+  anotaciones?: number;
 }): Promise<AvisoRechazo | null> {
   if (!avisaRechazo(p.evidencia)) return null;
   try {
@@ -86,6 +88,7 @@ export async function notificarRechazoEvidencia(p: {
         revisorNombre: `${p.revisor.nombres} ${p.revisor.apellidos}`,
         revisorRol: ROL_REVISOR[p.revisor.role] ?? "SEPA",
         observacion: p.observacion ?? null,
+        anotaciones: p.anotaciones ?? 0,
       })
         .then(() => anotarAviso(p.aprendizId, p.evidencia, destinatarios))
         .catch((error) => console.error("[notificar-rechazo] No se pudo enviar el correo:", error)),

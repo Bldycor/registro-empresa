@@ -6,6 +6,7 @@ import { BotonRechazar, PLACEHOLDER_OBSERVACIONES, leerAvisoRechazo, NotaRechazo
 import { StatBadge } from "@/components/stat-badge";
 import { PlazoBadge } from "@/components/plazo-badge";
 import { AvisoAprendiz, entregaDocumento } from "@/components/aviso-aprendiz";
+import { AnotacionesPdf } from "@/components/anotaciones-pdf";
 
 type Certificacion = {
   id: string;
@@ -177,6 +178,7 @@ export function CertificacionPanel({ aprendizId = null }: { aprendizId?: string 
                       Ver documento adjunto
                     </a>
                   )}
+                  <AnotacionesPdf tipo="CERTIFICACION" id={s.id} />
                 </div>
                 <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
                   {s.estado === "PENDIENTE" && <PlazoBadge desde={s.createdAt} />}

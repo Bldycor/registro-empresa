@@ -4,12 +4,14 @@ import { formatoMomento } from "@/lib/plazos-institucionales";
 
 import { useState } from "react";
 import { BitacoraForm, type BitacoraFormInitial, type BitacoraPrefillPrevio } from "@/components/bitacora-form";
+import { AnotacionesPdf } from "@/components/anotaciones-pdf";
 
 export type BitacoraSlot = {
   numero: number;
   fechaLimite: string;
   periodoSugerido: { desde: string; hasta: string };
   existing: {
+    id: string;
     fechaEntrega: string | null;
     estado: "PENDIENTE" | "APROBADA" | "RECHAZADA";
     observaciones: string | null;
@@ -130,6 +132,12 @@ export function BitacorasAprendizPanel({ slots }: { slots: BitacoraSlot[] }) {
               <p className="px-5 pb-3 text-xs text-red-700 dark:text-red-400">
                 Observaciones del instructor: {slot.existing.observaciones}
               </p>
+            )}
+
+            {slot.existing && (
+              <div className="px-5 pb-3 empty:hidden">
+                <AnotacionesPdf tipo="BITACORA" id={slot.existing.id} soloSiHay />
+              </div>
             )}
 
             {isOpen && (

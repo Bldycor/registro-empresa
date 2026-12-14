@@ -20,6 +20,7 @@ import {
   type SubtipoAlternativaEtapaProductivaValue,
   type TipoSolicitudAlternativaValue,
 } from "@/lib/validations";
+import { AnotacionesPdf } from "@/components/anotaciones-pdf";
 
 type Seleccion = {
   id: string;
@@ -316,6 +317,7 @@ export function AlternativasEPPanel({
                       Ver documento adjunto
                     </a>
                   )}
+                  <AnotacionesPdf tipo="ALTERNATIVA" id={s.id} />
                 </div>
                 <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
                   {s.estado === "PENDIENTE" && (

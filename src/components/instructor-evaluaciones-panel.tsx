@@ -22,6 +22,7 @@ import {
 } from "@/lib/evaluacion-variables";
 import { VARIABLES_PLANEACION, variablePlaneacionLabel } from "@/lib/concertacion-variables";
 import { agruparCompetencias, type CompetenciaCatalogo } from "@/lib/competencia-catalogo";
+import { AnotacionesPdf } from "@/components/anotaciones-pdf";
 
 type Variable = {
   variable: string;
@@ -494,6 +495,9 @@ function RubricaForm({ evaluacion, onSaved }: { evaluacion: Evaluacion; onSaved:
         >
           Ver el formato GFPI-F-023 que envió el aprendiz
         </a>
+      )}
+      {evaluacion.archivoUrl && (
+        <AnotacionesPdf tipo={evaluacion.tipo === "CONCERTACION" ? "CONCERTACION" : "EVALUACION"} id={evaluacion.id} />
       )}
 
       {!bloqueado && (

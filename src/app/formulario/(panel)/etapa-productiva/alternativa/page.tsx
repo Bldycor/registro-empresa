@@ -7,6 +7,7 @@ import { AplazamientoEPForm } from "@/components/aplazamiento-ep-form";
 import { alternativaEtapaProductivaLabel } from "@/lib/validations";
 import { diasPendientesEtapaProductiva } from "@/lib/etapa-productiva-fechas";
 import { formatoMomento } from "@/lib/plazos-institucionales";
+import { AnotacionesPdf } from "@/components/anotaciones-pdf";
 
 export const dynamic = "force-dynamic";
 
@@ -184,6 +185,9 @@ export default async function AlternativaPage() {
                     Observaciones: {s.observacionesAval}
                   </p>
                 )}
+                <div className="mt-2">
+                  <AnotacionesPdf tipo="ALTERNATIVA" id={s.id} soloSiHay />
+                </div>
               </li>
             ))}
           </ul>

@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth-guards";
 import { CertificacionForm } from "@/components/certificacion-form";
 import { VENTANA_CERTIFICACION_DIAS } from "@/lib/validations";
+import { AnotacionesPdf } from "@/components/anotaciones-pdf";
 
 export const dynamic = "force-dynamic";
 
@@ -89,6 +90,9 @@ export default async function CertificacionPage() {
               Observaciones del instructor: {certificacion.observaciones}
             </p>
           )}
+          <div className="mt-2">
+            <AnotacionesPdf tipo="CERTIFICACION" id={certificacion.id} soloSiHay />
+          </div>
         </div>
       )}
 

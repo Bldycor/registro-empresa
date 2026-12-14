@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireApiUser } from "@/lib/auth-guards";
+import { publicarAnotaciones } from "@/lib/anotaciones-pdf";
 import { z } from "zod";
 import { decisionConObservacion, MENSAJE_OBSERVACION_RECHAZO } from "@/lib/rechazo-observacion";
 import { notificarRechazoEvidencia } from "@/lib/notificar-rechazo";
@@ -53,12 +54,16 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     },
   });
 
+  // Decidida la evidencia, las anotaciones del revisor sobre su PDF se publican: el aprendiz las ve.
+  const anotaciones = await publicarAnotaciones("CERTIFICACION", id);
+
   // Al rechazar, se avisa por correo al aprendiz, a su instructor y a su coformador (10 nov 2026).
   const aviso =
     d.estado === "RECHAZADA"
       ? await notificarRechazoEvidencia({
           aprendizId: certificacion.userId,
           evidencia: { tipo: "CERTIFICACION" },
+          anotaciones,
           observacion: d.observaciones,
           revisor: user,
         })
