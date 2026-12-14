@@ -48,11 +48,11 @@ export function BarraFiltros({
     >
       {children}
       <div className="flex items-center gap-3">
-        <button type="submit" className="rounded-md bg-sena px-4 py-1.5 text-sm font-medium text-white hover:bg-sena-oscuro">
+        <button type="submit" className="whitespace-nowrap rounded-md bg-sena px-4 py-1.5 text-sm font-medium text-white hover:bg-sena-oscuro">
           {boton}
         </button>
         {limpiarHref && (
-          <Link href={limpiarHref} className="text-sm text-zinc-600 underline dark:text-zinc-400">
+          <Link href={limpiarHref} className="whitespace-nowrap text-sm text-zinc-600 underline dark:text-zinc-400">
             Quitar filtros
           </Link>
         )}
