@@ -104,14 +104,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     }),
   ],
   callbacks: {
-    jwt({ token, user, trigger, session }) {
+    // El token guarda solo el id (y el rol, para el rastro de auditoría); permisos, nombre y correo se
+    // leen siempre de la base (`getSessionUser`). Por eso el navegador no necesita pedir la sesión:
+    // SEPA no monta el SessionProvider de next-auth (13 dic 2026; pedía /api/auth/session dos veces
+    // en cada pantalla y otra cada vez que se volvía a la pestaña).
+    jwt({ token, user }) {
       if (user) {
         token.id = user.id as string;
-        // Solo para el rastro de auditoría; los permisos se leen siempre de la base.
         token.rol = (user as { rol?: string }).rol;
-      }
-      if (trigger === "update" && session?.email) {
-        token.email = session.email;
       }
       return token;
     },

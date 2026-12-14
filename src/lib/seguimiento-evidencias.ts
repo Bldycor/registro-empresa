@@ -187,7 +187,7 @@ export function calcularSeguimiento(input: {
   // Número de bitácora con el que arranca el tramo vigente (1 si nunca interrumpió su EP).
   bitacoraInicioTramo?: number;
   // Estado del aprendiz (`EstadoAprendiz`). Interesa solo para saber si su reloj de plazos está
-  // detenido — interrumpió, está aplazado o desertó (ver `detalleDetencionPlazos`).
+  // detenido — interrumpió, está aplazado, desertó o ya está certificado (ver `detalleDetencionPlazos`).
   estadoAprendiz?: string;
   evaluacion2Aprobada: boolean;
   evaluacion3Aprobada: boolean;

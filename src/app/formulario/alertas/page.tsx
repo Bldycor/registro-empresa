@@ -9,7 +9,8 @@ export const dynamic = "force-dynamic";
 
 // Alertas consolidadas por causal (13 dic 2026; punto 2 de la hoja de ruta). Una sola lista con las
 // señales de riesgo que SEPA ya calcula, agrupadas por causal, con el enlace al expediente y a la
-// pantalla donde se resuelve cada una. Solo consulta: no suma contadores ni envía correos. El
+// pantalla donde se resuelve cada una. En el menú está en «Acompañamiento» (en «Consultas» para
+// Coordinación de Formación). Solo consulta: no suma contadores ni envía correos. El
 // instructor ve sus fichas; Coordinación de EP, el administrador y Coordinación de Formación, todo el
 // centro. Reglas en src/lib/alertas-reglas.ts.
 
@@ -38,7 +39,26 @@ const th =
   "border-b border-zinc-200 px-2 py-2 text-left text-xs font-medium uppercase tracking-wide text-zinc-500 dark:border-zinc-800 dark:text-zinc-400";
 const td = "border-b border-zinc-100 px-2 py-2 align-top text-sm text-zinc-800 dark:border-zinc-800 dark:text-zinc-200";
 
-function Seccion({ g, rol, verInstructor }: { g: GrupoAlertas; rol: RolAlertas; verInstructor: boolean }) {
+// Cada causal muestra sus primeros 100 aprendices; «Ver los N restantes» abre esa causal completa
+// (`?ver=<causal>`). Con 4.000 aprendices en el centro, pintar todas las filas de todas las causales
+// daba una página de 15 MB (13 dic 2026).
+const FILAS_POR_CAUSAL = 100;
+
+function Seccion({
+  g,
+  rol,
+  verInstructor,
+  completa,
+  hrefCompleta,
+}: {
+  g: GrupoAlertas;
+  rol: RolAlertas;
+  verInstructor: boolean;
+  completa: boolean;
+  hrefCompleta: string;
+}) {
+  const filas = completa ? g.aprendices : g.aprendices.slice(0, FILAS_POR_CAUSAL);
+  const faltan = g.aprendices.length - filas.length;
   return (
     <section id={g.causal.toLowerCase()} className="scroll-mt-4 rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
       <div className="flex flex-wrap items-center gap-2">
@@ -61,7 +81,7 @@ function Seccion({ g, rol, verInstructor }: { g: GrupoAlertas; rol: RolAlertas; 
             </tr>
           </thead>
           <tbody>
-            {g.aprendices.map((a) => {
+            {filas.map((a) => {
               const resolver = [
                 ...new Map(
                   a.alertas
@@ -100,6 +120,15 @@ function Seccion({ g, rol, verInstructor }: { g: GrupoAlertas; rol: RolAlertas; 
           </tbody>
         </table>
       </div>
+      {faltan > 0 && (
+        <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400 print:hidden">
+          Se muestran {filas.length} de {g.aprendices.length}.{" "}
+          <Link href={hrefCompleta} className="font-medium text-emerald-700 underline dark:text-emerald-500">
+            Ver los {faltan} restantes
+          </Link>
+          {" "}o usa los filtros de arriba para acotar la lista.
+        </p>
+      )}
     </section>
   );
 }
@@ -122,12 +151,21 @@ export default async function AlertasPage({
   const r = await construirAlertas({ instructorId: esInstructor ? user.id : null }, filtros);
   const conAlertas = r.grupos.filter((g) => g.aprendices.length > 0);
   const hayFiltros = Boolean(filtros.ficha || filtros.instructor || filtros.coordinacion);
+  const ver = leer(sp.ver);
+  const hrefCompleta = (causal: string) => {
+    const q = new URLSearchParams();
+    if (filtros.ficha) q.set("ficha", filtros.ficha);
+    if (filtros.instructor) q.set("instructor", filtros.instructor);
+    if (filtros.coordinacion) q.set("coordinacion", filtros.coordinacion);
+    q.set("ver", causal.toLowerCase());
+    return `/formulario/alertas?${q}#${causal.toLowerCase()}`;
+  };
 
   return (
     <div className="flex flex-1 flex-col px-4 py-8 sm:px-8 print:px-0 print:py-0">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 print:text-black">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-sena">{esInstructor ? "Seguimiento" : "Aprendices"}</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-sena">{rol === "COORDINADOR_FORMACION" ? "Consultas" : "Acompañamiento"}</p>
           <h1 className="text-2xl font-semibold text-zinc-900 dark:text-zinc-50">Alertas por causal</h1>
           <p className="max-w-3xl text-sm text-zinc-500 dark:text-zinc-400">
             {esInstructor ? "Los aprendices de tus fichas" : "Los aprendices del centro"} que hoy tienen algo que atender,
@@ -212,7 +250,16 @@ export default async function AlertasPage({
               : "Ningún aprendiz tiene alertas hoy."}
           </p>
         ) : (
-          conAlertas.map((g) => <Seccion key={g.causal} g={g} rol={rol} verInstructor={!esInstructor} />)
+          conAlertas.map((g) => (
+            <Seccion
+              key={g.causal}
+              g={g}
+              rol={rol}
+              verInstructor={!esInstructor}
+              completa={ver === g.causal.toLowerCase()}
+              hrefCompleta={hrefCompleta(g.causal)}
+            />
+          ))
         )}
       </div>
     </div>

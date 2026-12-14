@@ -56,8 +56,9 @@ function plural(n: number): string {
 }
 
 // Las fechas límite son días de calendario guardados a medianoche UTC: se muestran en UTC.
+const FORMATO_FECHA_LARGA = new Intl.DateTimeFormat("es-CO", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" });
 function fechaLarga(d: Date): string {
-  return d.toLocaleDateString("es-CO", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" });
+  return FORMATO_FECHA_LARGA.format(d);
 }
 
 function lineaEntregaVencida(e: EntregaParaLlamado): string {

@@ -77,7 +77,7 @@ export default async function GestionInstructoresPage({
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 print:text-black">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-sena">Reportes</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-sena">Consultas</p>
             <h1 className="text-2xl font-semibold text-zinc-900 dark:text-zinc-50">Gestión de instructores</h1>
             <p className="max-w-3xl text-sm text-zinc-500 dark:text-zinc-400">
               Cómo va el acompañamiento de cada instructor a los aprendices de sus fichas: si van al día, si revisa a

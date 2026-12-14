@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import { Providers } from "@/components/providers";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -14,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Registro de Empresa",
-  description: "Inicio de sesión y registro de información complementaria",
+  title: "SEPA · Seguimiento de Etapa Productiva",
+  description: "Seguimiento de la etapa productiva de los aprendices del SENA.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -25,7 +24,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col" suppressHydrationWarning>
-        <Providers>{children}</Providers>
+        {children}
       </body>
     </html>
   );

@@ -53,8 +53,9 @@ export function calcularFechasEtapaProductivaDesdeFicha(fechaInicioProductivaFic
 // Vínculo laboral, que sí puede arrancar hasta 3 meses antes (el vínculo laboral ya existía).
 export const VINCULO_LABORAL_DIAS_ANTICIPO = 90;
 
+const FORMATO_FECHA_CORTA = new Intl.DateTimeFormat("es-CO", { timeZone: "UTC" });
 function formatoFechaCorta(fecha: Date): string {
-  return fecha.toLocaleDateString("es-CO", { timeZone: "UTC" });
+  return FORMATO_FECHA_CORTA.format(fecha);
 }
 
 export function fechaMinimaInicioEtapaProductiva(

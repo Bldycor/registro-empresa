@@ -32,6 +32,7 @@ type FichaConInstructor = Ficha & {
   instructor: Instructor | null;
 };
 
+const FILAS_POR_TANDA = 100;
 const SIN_PROGRAMA = "Sin programa asignado";
 
 type Aprendiz = {
@@ -154,6 +155,9 @@ export function CoordinadorAprendicesPanel({
   const [bulkAssignError, setBulkAssignError] = useState<string | null>(null);
   // Tope de aprendices por instructor (§9.1.3): la asignación se hace igual, solo se advierte.
   const [avisosTope, setAvisosTope] = useState<string[]>([]);
+  // Se dibujan de a 100 (13 dic 2026): con 4.000 aprendices, dibujarlos todos daba una página de
+  // 12 MB y casi 5 s en el servidor. Filtros, buscador y «seleccionar todos» siguen abarcando a todos.
+  const [limiteFilas, setLimiteFilas] = useState(FILAS_POR_TANDA);
 
   const porCertificarCount = aprendices.filter((a) => a.estado === "POR_CERTIFICAR").length;
 
@@ -174,7 +178,7 @@ export function CoordinadorAprendicesPanel({
   // Agrupados por programa de formación (el de la ficha) para que el coordinador vea de un
   // vistazo cuántos aprendices tiene cada programa, en vez de una sola lista plana — los sin
   // ficha (o con ficha sin programa cargado) caen en un grupo aparte al final.
-  const gruposPorPrograma = (() => {
+  const gruposCompletos = (() => {
     const mapa = new Map<string, Aprendiz[]>();
     for (const a of aprendicesFiltrados) {
       const clave = a.ficha?.programa ?? SIN_PROGRAMA;
@@ -188,6 +192,19 @@ export function CoordinadorAprendicesPanel({
       return progA.localeCompare(progB);
     });
   })();
+
+  // Cada grupo conserva su total en el encabezado, pero solo se dibujan las primeras filas.
+  const gruposPorPrograma = (() => {
+    let restantes = limiteFilas;
+    const visibles: [string, Aprendiz[], number][] = [];
+    for (const [programa, grupo] of gruposCompletos) {
+      if (restantes <= 0) break;
+      visibles.push([programa, grupo.slice(0, restantes), grupo.length]);
+      restantes -= grupo.length;
+    }
+    return visibles;
+  })();
+  const filasDibujadas = Math.min(limiteFilas, aprendicesFiltrados.length);
 
   function startEdit(aprendiz: Aprendiz) {
     setEditingId(aprendiz.id);
@@ -495,8 +512,8 @@ export function CoordinadorAprendicesPanel({
                     onChange={toggleSelectAllVisible}
                   />
                   {todosVisiblesSeleccionados
-                    ? "Deseleccionar todos los visibles"
-                    : "Seleccionar todos los visibles"}
+                    ? `Quitar la selección (${aprendicesFiltrados.length})`
+                    : `Seleccionar los ${aprendicesFiltrados.length} que cumplen el filtro`}
                 </label>
               );
             })()}
@@ -556,10 +573,10 @@ export function CoordinadorAprendicesPanel({
           </p>
         ) : (
           <div className="divide-y divide-zinc-200 dark:divide-zinc-800">
-            {gruposPorPrograma.map(([programa, grupo]) => (
+            {gruposPorPrograma.map(([programa, grupo, totalGrupo]) => (
               <div key={programa}>
                 <p className="bg-zinc-50 px-6 py-2 text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:bg-zinc-950/40 dark:text-zinc-400">
-                  {programa} · {grupo.length} aprendiz{grupo.length === 1 ? "" : "es"}
+                  {programa} · {totalGrupo} aprendiz{totalGrupo === 1 ? "" : "es"}
                 </p>
                 <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
                   {grupo.map((aprendiz) => {
@@ -990,6 +1007,28 @@ export function CoordinadorAprendicesPanel({
                 </ul>
               </div>
             ))}
+            {filasDibujadas < aprendicesFiltrados.length && (
+              <div className="flex flex-wrap items-center gap-3 px-6 py-3 text-xs text-zinc-500 dark:text-zinc-400">
+                <span>
+                  Se muestran {filasDibujadas} de {aprendicesFiltrados.length}. Para encontrar a uno en particular, usa el
+                  buscador o los filtros.
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setLimiteFilas((n) => n + FILAS_POR_TANDA)}
+                  className="font-medium text-zinc-700 underline hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-zinc-100"
+                >
+                  Mostrar {Math.min(FILAS_POR_TANDA, aprendicesFiltrados.length - filasDibujadas)} más
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLimiteFilas(aprendicesFiltrados.length)}
+                  className="font-medium text-zinc-700 underline hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-zinc-100"
+                >
+                  Mostrar todos
+                </button>
+              </div>
+            )}
           </div>
         )}
       </div>

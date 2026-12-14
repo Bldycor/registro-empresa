@@ -10,6 +10,7 @@
 
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { enParalelo } from "@/lib/en-paralelo";
 import { NOMBRE_MOMENTO, HORARIO_LIBERADO, REABRIR_DEVUELTO } from "@/lib/momentos";
 import { ocupaFranja, correoCoordinacionCitaciones, reunionYaEmpezo } from "@/lib/reuniones";
 import { esCorreoValido } from "@/lib/citacion-correo";
@@ -394,12 +395,14 @@ export async function guardarSesion(
   await prisma.sesionGrupal.update({ where: { id: sesion.id }, data: { videollamadaUrl, googleEventId } });
 
   const datos = { id: sesion.id, momento: d.momento, fecha: dia(d.fecha), horaInicio: d.horaInicio, horaFin: d.horaFin, modalidad: d.modalidad, videollamadaUrl };
+  // Cada aprendiz es independiente: de a cuatro a la vez (antes, uno tras otro; con toda una ficha
+  // eran decenas de idas y vueltas a la base antes de responder).
   const eventosIndividuales: string[] = [];
-  for (const id of ids) {
+  await enParalelo(ids, 4, async (id) => {
     const evento = await asignar(id, datos);
     if (evento) eventosIndividuales.push(evento);
-  }
-  for (const id of salen) await liberar(id, d.momento, sesion.id);
+  });
+  await enParalelo(salen, 4, (id) => liberar(id, d.momento, sesion.id));
   // Las reuniones individuales que tenían los convocados quedan reemplazadas por la sesión.
   if (eventosIndividuales.length && isGoogleCalendarConfigured()) {
     await Promise.allSettled(eventosIndividuales.map((e) => cancelCalendarMeetEvent(e)));
@@ -453,7 +456,7 @@ export async function cancelarSesion(instructor: { id: string; email: string; co
     return { ok: false, status: 409, campo: "_root", mensaje: "La sesión ya empezó o ya pasó: no se puede cancelar." };
   }
   const convocados = [...s.concertaciones, ...s.evaluaciones].map((r) => r.userId);
-  for (const id of convocados) await liberar(id, s.momento, s.id);
+  await enParalelo(convocados, 4, (id) => liberar(id, s.momento, s.id));
   if (s.googleEventId && isGoogleCalendarConfigured()) {
     await cancelCalendarMeetEvent(s.googleEventId).catch((err) => console.error("[sesiones-grupales] No se pudo cancelar el evento de Google:", err));
   }

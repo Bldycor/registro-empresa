@@ -105,13 +105,16 @@ export type AprendizParaAlertas = {
 const PROCESO_CERRADO = new Set(["CERTIFICADO", "DESERTADO"]);
 
 // Días de calendario guardados a medianoche UTC (fechas límite, días del hecho).
+// Formateadores creados una sola vez: esta pantalla formatea miles de fechas (13 dic 2026).
+const FORMATO_DIA = new Intl.DateTimeFormat("es-CO", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" });
+const FORMATO_MOMENTO = new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", day: "numeric", month: "long", year: "numeric" });
 function dia(fecha: Date): string {
-  return fecha.toLocaleDateString("es-CO", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" });
+  return FORMATO_DIA.format(fecha);
 }
 // Momentos reales (avales, registros): se muestran en Colombia.
 function momento(fecha: Date | null): string {
   if (!fecha) return "";
-  return ` el ${fecha.toLocaleDateString("es-CO", { timeZone: "America/Bogota", day: "numeric", month: "long", year: "numeric" })}`;
+  return ` el ${FORMATO_MOMENTO.format(fecha)}`;
 }
 
 const ETIQUETA_EVIDENCIA: Record<ChecklistItem["clave"], string> = {

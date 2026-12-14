@@ -140,13 +140,23 @@ export default async function InformeFuncionesPage({
   const k = r.kpi;
   const noContempladas = k.cobertura.declarada + k.cobertura.ninguna;
   const hayFiltros = Boolean(r.filtros.programa || r.filtros.ficha);
+  // El detalle de cada ficha se carga al pedirlo (`?detalle=<ficha>`): mandarlas todas, aunque
+  // estuvieran plegadas, pesaba 3,8 MB con 4.000 aprendices (13 dic 2026). Con una ficha filtrada,
+  // su detalle sale abierto como antes.
+  const detalle = r.filtros.ficha || texto("detalle");
+  const hrefDetalle = (ficha: string) => {
+    const q = new URLSearchParams();
+    if (r.filtros.programa) q.set("programa", r.filtros.programa);
+    q.set("detalle", ficha);
+    return `/formulario/reportes/funciones?${q}#detalle-${ficha}`;
+  };
 
   return (
     <div className="flex flex-1 flex-col px-4 py-8 sm:px-8 print:px-0 print:py-0">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 print:text-black">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-sena">Reportes</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-sena">Consultas</p>
             <h1 className="text-2xl font-semibold text-zinc-900 dark:text-zinc-50">Funciones en la empresa</h1>
             <p className="max-w-3xl text-sm text-zinc-500 dark:text-zinc-400">
               Qué hacen los aprendices en su práctica —lo asignado en el plan del Momento 1 y lo que
@@ -406,8 +416,21 @@ export default async function InformeFuncionesPage({
               <div className="flex flex-col gap-2">
                 {r.porFicha
                   .filter((f) => f.funciones.length)
-                  .map((f) => (
-                    <details key={f.ficha} className="rounded-lg border border-zinc-200 dark:border-zinc-800">
+                  .map((f) =>
+                    f.ficha !== detalle ? (
+                      <Link
+                        key={f.ficha}
+                        id={`detalle-${f.ficha}`}
+                        href={hrefDetalle(f.ficha)}
+                        className="flex items-center justify-between gap-2 rounded-lg border border-zinc-200 px-3 py-2 text-sm font-medium text-zinc-800 hover:bg-zinc-50 dark:border-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-800/60"
+                      >
+                        <span>
+                          ▸ Ficha {f.ficha} · {plural(f.funciones.length, "función", "funciones")}
+                        </span>
+                        <span className="text-xs font-normal text-zinc-500 underline dark:text-zinc-400 print:hidden">Ver el detalle</span>
+                      </Link>
+                    ) : (
+                    <details key={f.ficha} id={`detalle-${f.ficha}`} open className="scroll-mt-4 rounded-lg border border-zinc-200 dark:border-zinc-800">
                       <summary className="cursor-pointer px-3 py-2 text-sm font-medium text-zinc-800 dark:text-zinc-100">
                         Ficha {f.ficha} · {plural(f.funciones.length, "función", "funciones")}
                       </summary>
@@ -447,7 +470,8 @@ export default async function InformeFuncionesPage({
                         </table>
                       </div>
                     </details>
-                  ))}
+                    ),
+                  )}
               </div>
             </Tarjeta>
           </>

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { FiltrosActivos } from "@/components/filtros-activos";
-import { BuscadorListado } from "@/components/buscador-listado";
+import { ListaEnRiesgo, ListadoAprendices } from "@/components/listado-reportes";
 import { CampoFechaFiltro } from "@/components/campo-fecha-filtro";
 import { SelectorCoordinacion } from "@/components/selector-coordinacion";
 import { describirFiltros, porcentaje, type Reporte } from "@/lib/reportes";
@@ -23,8 +23,9 @@ import {
 // Vista de los tres reportes (ver `construirReporte`). Es un componente de servidor: los filtros
 // son un formulario GET, así que la URL guarda la consulta y el Excel usa exactamente la misma.
 
+const FORMATO_DIA = new Intl.DateTimeFormat("es-CO", { timeZone: "UTC" });
 function dia(d: Date | null): string {
-  return d ? d.toLocaleDateString("es-CO", { timeZone: "UTC" }) : "—";
+  return d ? FORMATO_DIA.format(d) : "—";
 }
 
 const campo =
@@ -249,6 +250,13 @@ const sinTildes = (t: string) =>
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "");
 
+// Cuántos de la lista «Necesitan atención» están en pausa (práctica interrumpida con causal de
+// deserción): el panorama los cuenta en «En pausa o retirado», no en «Necesita atención».
+function contarEnPausa(r: Reporte): number {
+  const enPausa = new Set(r.listado.filter((a) => a.grupo === "enPausa").map((a) => a.id));
+  return r.cumplimiento.enRiesgo.filter((a) => enPausa.has(a.id)).length;
+}
+
 export function ReportesVista({
   reporte: r,
   excelHref,
@@ -258,6 +266,7 @@ export function ReportesVista({
   excelHref: string;
   cierre?: React.ReactNode;
 }) {
+  const enPausaConCausal = contarEnPausa(r);
   const f = r.filtros;
   const m = r.metricas;
   const hayFiltros = Object.values(f).some(Boolean);
@@ -523,26 +532,15 @@ export function ReportesVista({
           Necesitan atención ({r.cumplimiento.enRiesgo.length})
         </h3>
         <p className="mb-2 text-xs text-zinc-500 dark:text-zinc-400">
-          Qué le falta a cada uno. Abre su expediente para ver el detalle y contactarlo.
+          Qué le falta a cada uno. Abre su expediente para ver el detalle y contactarlo. Los procesos cerrados
+          (Certificado o Desertó) no se cuentan, igual que en Alertas.
+          {enPausaConCausal > 0 &&
+            ` Incluye ${enPausaConCausal} ${enPausaConCausal === 1 ? "aprendiz" : "aprendices"} con la práctica interrumpida y causal de deserción, que en el panorama cuentan como «En pausa o retirado».`}
         </p>
         {r.cumplimiento.enRiesgo.length === 0 ? (
           <p className="text-sm text-zinc-500 dark:text-zinc-400">Nadie tiene evidencias atrasadas ni causal de deserción.</p>
         ) : (
-          <Tabla encabezados={["Aprendiz", "Ficha", "Instructor", "Evidencias atrasadas", "Causal de deserción"]}>
-            {r.cumplimiento.enRiesgo.map((a) => (
-              <tr key={a.id}>
-                <td className={td}>
-                  <Link href={`/formulario/expediente/${a.id}`} className="underline print:no-underline">
-                    {a.nombre}
-                  </Link>
-                </td>
-                <td className={td}>{a.ficha ?? "—"}</td>
-                <td className={td}>{a.instructor ?? "—"}</td>
-                <td className={td}>{a.atrasadas.length ? a.atrasadas.join(" · ") : "—"}</td>
-                <td className={td}>{a.causaDesercion ?? "—"}</td>
-              </tr>
-            ))}
-          </Tabla>
+          <ListaEnRiesgo filas={r.cumplimiento.enRiesgo} />
         )}
       </Seccion>
 
@@ -575,108 +573,37 @@ export function ReportesVista({
         {r.listado.length === 0 ? (
           <p className="text-sm text-zinc-500 dark:text-zinc-400">Ningún aprendiz cumple los filtros.</p>
         ) : (
-          <BuscadorListado
-            grupos={Object.entries(SITUACION).map(([valor, g]) => ({
-              valor,
-              etiqueta: g.etiqueta,
-              cantidad: r.listado.filter((a) => a.grupo === valor).length,
+          <ListadoAprendices
+            situaciones={Object.entries(SITUACION).map(([valor, g]) => ({ valor, ...g }))}
+            filas={r.listado.map((a) => ({
+              id: a.id,
+              nombre: a.nombre,
+              grupo: a.grupo,
+              buscar: sinTildes([a.nombre, a.documento, a.ficha, a.empresa, a.instructor, a.nit].filter(Boolean).join(" ")),
+              documento: a.documento,
+              ficha: a.ficha,
+              empresa: a.empresa,
+              sede: a.sede,
+              nit: a.nit,
+              instructor: a.instructor,
+              estado: a.estado,
+              inicioEP: dia(a.inicioEP),
+              finEP: dia(a.finEP),
+              bitacorasAprobadas: a.bitacorasAprobadas,
+              totalBitacoras: a.totalBitacoras,
+              novedades: a.novedades,
+              novedadesFueraDePlazo: a.novedadesFueraDePlazo,
+              novedadesSinAnotar: a.novedadesSinAnotar,
+              planesMejoramiento: a.planesMejoramiento,
+              planesAbiertos: a.planesAbiertos,
+              planesNoCumplidos: a.planesNoCumplidos,
+              advertenciaPlazo: a.advertenciaPlazo,
+              momento1: a.momento1,
+              momento2: a.momento2,
+              momento3: a.momento3,
+              certificacion: a.certificacion,
             }))}
-          >
-          <Tabla
-            encabezados={[
-              "Aprendiz",
-              "Situación",
-              "Documento",
-              "Ficha",
-              "Empresa",
-              "NIT",
-              "Instructor",
-              "Estado",
-              "Inicio EP",
-              "Fin EP",
-              "Bitácoras",
-              "Novedades",
-              "Planes de mejoramiento",
-              "Alertas",
-              "Momento 1",
-              "Momento 2",
-              "Momento 3",
-              "Certificación",
-            ]}
-          >
-            {r.listado.map((a) => (
-              <tr
-                key={a.id}
-                data-grupo={a.grupo}
-                data-buscar={sinTildes([a.nombre, a.documento, a.ficha, a.empresa, a.instructor, a.nit].filter(Boolean).join(" "))}
-              >
-                <td className={td}>
-                  <Link href={`/formulario/expediente/${a.id}`} className="underline print:no-underline">
-                    {a.nombre}
-                  </Link>
-                </td>
-                <td className={td}>
-                  <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 ${SITUACION[a.grupo]?.clase ?? ""}`}>
-                    {SITUACION[a.grupo]?.etiqueta ?? "—"}
-                  </span>
-                </td>
-                <td className={td}>{a.documento}</td>
-                <td className={td}>{a.ficha ?? "—"}</td>
-                <td className={td}>
-                  {a.empresa ?? "—"}
-                  {a.sede && a.sede !== "Sede principal" && (
-                    <span className="block text-xs text-zinc-500 dark:text-zinc-400">{a.sede}</span>
-                  )}
-                </td>
-                <td className={`${td} whitespace-nowrap tabular-nums`}>{a.nit ?? "—"}</td>
-                <td className={td}>{a.instructor ?? "—"}</td>
-                <td className={td}>{a.estado}</td>
-                <td className={td}>{dia(a.inicioEP)}</td>
-                <td className={td}>{dia(a.finEP)}</td>
-                <td className={td}>
-                  {a.bitacorasAprobadas} de {a.totalBitacoras}
-                </td>
-                <td className={td}>
-                  {a.novedades}
-                  {a.novedadesFueraDePlazo > 0 && (
-                    <span className="text-amber-700 dark:text-amber-400"> · {a.novedadesFueraDePlazo} fuera de plazo</span>
-                  )}
-                  {a.novedadesSinAnotar > 0 && (
-                    <span className="text-zinc-500 dark:text-zinc-400"> · {a.novedadesSinAnotar} sin anotar</span>
-                  )}
-                </td>
-                <td className={td}>
-                  {a.planesMejoramiento === 0 ? (
-                    "—"
-                  ) : (
-                    <>
-                      {a.planesMejoramiento}
-                      {a.planesAbiertos > 0 && (
-                        <span className="text-amber-700 dark:text-amber-400"> · {a.planesAbiertos} sin cerrar</span>
-                      )}
-                      {a.planesNoCumplidos > 0 && (
-                        <span className="text-red-700 dark:text-red-400"> · {a.planesNoCumplidos} no cumplidos</span>
-                      )}
-                    </>
-                  )}
-                </td>
-                <td className={td}>
-                  {a.advertenciaPlazo ? (
-                    <span title={a.advertenciaPlazo} className="text-amber-700 dark:text-amber-400">
-                      Plazo de 24 meses
-                    </span>
-                  ) : (
-                    "—"
-                  )}
-                </td>
-                <td className={td}>{a.momento1}</td>
-                <td className={td}>{a.momento2}</td>
-                <td className={td}>{a.momento3}</td>
-                <td className={td}>{a.certificacion}</td>
-              </tr>
-            ))}
-          </Tabla>
-          </BuscadorListado>
+          />
         )}
       </Seccion>
       {cierre}

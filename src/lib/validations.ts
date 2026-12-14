@@ -475,6 +475,10 @@ export const detalleDetencionPlazos: Partial<Record<EstadoAprendizValue, string>
   PRACTICA_INTERRUMPIDA: "Práctica interrumpida",
   APLAZADA: "Práctica aplazada",
   DESERTADO: "Desertó del proceso",
+  // Proceso cerrado (13 dic 2026, decisión del usuario): un certificado con alguna evidencia sin
+  // avalar en SEPA —p. ej. quien terminó antes de la plataforma— no queda «atrasado» ni «necesita
+  // atención» en Reportes, igual que en Alertas.
+  CERTIFICADO: "Proceso certificado",
 };
 
 // Fecha "YYYY-MM-DD" (formato que ya usa DatePickerField), opcional/nullable: se puede dejar sin

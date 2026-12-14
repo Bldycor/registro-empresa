@@ -35,6 +35,10 @@ type Aprendiz = {
 };
 
 const OTROS_VALUE = "__OTROS__";
+// Los aprendices de otras fichas se dibujan de a 50: con 4.000 en el centro, dibujarlos todos
+// producía una página de 6 MB que tardaba 3,5 s en el servidor. El buscador sigue buscando entre
+// todos (13 dic 2026).
+const OTROS_POR_TANDA = 50;
 
 const inputClass =
   "rounded-md border border-zinc-300 px-3 py-2 text-sm outline-none focus:border-zinc-500 dark:border-zinc-700 dark:bg-zinc-950";
@@ -71,6 +75,7 @@ export function InstructorAprendicesPanel({
   const [filtroFicha, setFiltroFicha] = useState("");
   const [editandoId, setEditandoId] = useState<string | null>(null);
   const [fichaConFormulario, setFichaConFormulario] = useState<string | null>(null);
+  const [otrosVisibles, setOtrosVisibles] = useState(OTROS_POR_TANDA);
 
   const misFichaIds = new Set(fichasAsignadas.map((f) => f.id));
 
@@ -208,11 +213,28 @@ export function InstructorAprendicesPanel({
                   Ningún aprendiz coincide con el filtro.
                 </p>
               ) : (
-                <ul className="divide-y divide-zinc-100 dark:divide-zinc-800/60">
-                  {otros.map((aprendiz) => (
-                    <AprendizRow key={aprendiz.id} aprendiz={aprendiz} evaluable={false} />
-                  ))}
-                </ul>
+                <>
+                  <ul className="divide-y divide-zinc-100 dark:divide-zinc-800/60">
+                    {otros.slice(0, otrosVisibles).map((aprendiz) => (
+                      <AprendizRow key={aprendiz.id} aprendiz={aprendiz} evaluable={false} />
+                    ))}
+                  </ul>
+                  {otros.length > otrosVisibles && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 px-6 py-3 text-xs text-zinc-500 dark:text-zinc-400">
+                      <span>
+                        Se muestran {otrosVisibles} de {otros.length}. Para encontrar a uno en particular, escribe su
+                        nombre o cédula en el buscador.
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setOtrosVisibles((n) => n + OTROS_POR_TANDA)}
+                        className="font-medium text-zinc-700 underline hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-zinc-100"
+                      >
+                        Mostrar {Math.min(OTROS_POR_TANDA, otros.length - otrosVisibles)} más
+                      </button>
+                    </div>
+                  )}
+                </>
               )}
             </div>
           )}

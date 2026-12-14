@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useSession } from "next-auth/react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { PersonalUpdateBaseSchema, type PersonalUpdateInput } from "@/lib/validations";
@@ -31,7 +30,6 @@ export function PersonalDataForm({
   correoCalendario?: string;
 }) {
   const router = useRouter();
-  const { update } = useSession();
   const [saved, setSaved] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [ubicacion, setUbicacion] = useState({ departamento: initialData.departamento ?? "", ciudad: initialData.ciudad ?? "" });
@@ -89,7 +87,6 @@ export function PersonalDataForm({
       return;
     }
 
-    await update({ email: values.email });
     setSaved(true);
     router.refresh();
   }

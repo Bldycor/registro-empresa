@@ -125,11 +125,11 @@ export async function sendWelcomeEmail({
   const info = await transporter.sendMail({
     from,
     to: email,
-    subject: "Bienvenido a Registro Empresa — tu cuenta fue creada",
-    text: `Hola ${nombres},\n\nTu cuenta en Registro Empresa (SENA - Etapa Productiva) fue creada correctamente como ${rolLegible}.\n\nUsuario (cédula): ${cedula}\nContraseña: ${password}\n\nIngresa en: ${loginUrl}\n\nPor seguridad, te recomendamos cambiar esta contraseña luego de tu primer ingreso. Si alguna vez la olvidas, puedes recuperarla desde el enlace "¿Olvidaste tu contraseña?" en la pantalla de inicio de sesión.`,
+    subject: "Bienvenido a SEPA — tu cuenta fue creada",
+    text: `Hola ${nombres},\n\nTu cuenta en SEPA (Seguimiento de Etapa Productiva, SENA) fue creada correctamente como ${rolLegible}.\n\nUsuario (cédula): ${cedula}\nContraseña: ${password}\n\nIngresa en: ${loginUrl}\n\nPor seguridad, te recomendamos cambiar esta contraseña luego de tu primer ingreso. Si alguna vez la olvidas, puedes recuperarla desde el enlace "¿Olvidaste tu contraseña?" en la pantalla de inicio de sesión.`,
     html: `
       <p>Hola ${nombres},</p>
-      <p>Tu cuenta en <strong>Registro Empresa</strong> (SENA - Etapa Productiva) fue creada correctamente como <strong>${rolLegible}</strong>.</p>
+      <p>Tu cuenta en <strong>SEPA</strong> (Seguimiento de Etapa Productiva, SENA) fue creada correctamente como <strong>${rolLegible}</strong>.</p>
       <ul>
         <li><strong>Usuario (cédula):</strong> ${cedula}</li>
         <li><strong>Contraseña:</strong> ${password}</li>
@@ -224,7 +224,7 @@ export async function sendCitacionEmail({
           aprendizNombre,
           horario,
           videollamadaUrl,
-          organizador: { name: "Registro Empresa", email: direccionDesnuda(from) },
+          organizador: { name: "SEPA", email: direccionDesnuda(from) },
           asistentes: to,
         }),
       );
@@ -275,11 +275,11 @@ export async function sendPasswordResetEmail({
   const info = await transporter.sendMail({
     from,
     to: email,
-    subject: "Recupera tu contraseña — Registro Empresa",
-    text: `Hola ${nombres},\n\nRecibimos una solicitud para restablecer tu contraseña en Registro Empresa (SENA - Etapa Productiva).\n\nCrea una nueva contraseña aquí: ${resetUrl}\n\nEste enlace es válido por 1 hora y solo se puede usar una vez. Si no solicitaste este cambio, puedes ignorar este correo — tu contraseña actual sigue siendo válida.`,
+    subject: "Recupera tu contraseña — SEPA",
+    text: `Hola ${nombres},\n\nRecibimos una solicitud para restablecer tu contraseña en SEPA (Seguimiento de Etapa Productiva, SENA).\n\nCrea una nueva contraseña aquí: ${resetUrl}\n\nEste enlace es válido por 1 hora y solo se puede usar una vez. Si no solicitaste este cambio, puedes ignorar este correo — tu contraseña actual sigue siendo válida.`,
     html: `
       <p>Hola ${nombres},</p>
-      <p>Recibimos una solicitud para restablecer tu contraseña en <strong>Registro Empresa</strong> (SENA - Etapa Productiva).</p>
+      <p>Recibimos una solicitud para restablecer tu contraseña en <strong>SEPA</strong> (Seguimiento de Etapa Productiva, SENA).</p>
       <p><a href="${resetUrl}">Crear una nueva contraseña</a></p>
       <p>Este enlace es válido por 1 hora y solo se puede usar una vez.</p>
       <p>Si no solicitaste este cambio, puedes ignorar este correo — tu contraseña actual sigue siendo válida.</p>
@@ -614,7 +614,7 @@ export async function sendSesionGrupalEmail(p: {
         aprendizNombre: "SEPA",
         horario: p.sesion.horario,
         videollamadaUrl: p.sesion.videollamadaUrl ?? "",
-        organizador: { name: "Registro Empresa", email: direccionDesnuda(from) },
+        organizador: { name: "SEPA", email: direccionDesnuda(from) },
         asistentes: to,
       });
       const presencial = p.sesion.modalidad === "PRESENCIAL";

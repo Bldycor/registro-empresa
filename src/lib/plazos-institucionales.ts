@@ -27,23 +27,30 @@ export const ZONA_HORARIA_COLOMBIA = "America/Bogota";
 
 // "YYYY-MM-DD" del día de calendario en Colombia. Sirve igual en el servidor y en el navegador,
 // sin depender de la zona horaria de ninguno de los dos.
+//
+// Los formateadores se crean una sola vez: construir un Intl.DateTimeFormat cuesta mucho más que
+// usarlo, y esta función corre miles de veces por pantalla (con 4.000 aprendices, Alertas tardaba
+// 45 s y el 77 % se iba en crear formateadores; 13 dic 2026).
+const FORMATO_FECHA_COLOMBIA = new Intl.DateTimeFormat("en-CA", {
+  timeZone: ZONA_HORARIA_COLOMBIA,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+const FORMATO_HORA_COLOMBIA = new Intl.DateTimeFormat("en-GB", {
+  timeZone: ZONA_HORARIA_COLOMBIA,
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
 export function fechaEnColombia(fecha: Date): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: ZONA_HORARIA_COLOMBIA,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(fecha);
+  return FORMATO_FECHA_COLOMBIA.format(fecha);
 }
 
 // "HH:mm" en Colombia.
 export function horaEnColombia(ahora: Date): string {
-  return new Intl.DateTimeFormat("en-GB", {
-    timeZone: ZONA_HORARIA_COLOMBIA,
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).format(ahora);
+  return FORMATO_HORA_COLOMBIA.format(ahora);
 }
 
 // Días hábiles transcurridos entre dos fechas (lunes a viernes, sin contar el día inicial).

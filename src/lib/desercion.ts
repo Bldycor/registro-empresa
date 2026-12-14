@@ -18,8 +18,9 @@ export type RiesgoDesercion = {
 
 const SIN_RIESGO: RiesgoDesercion = { enRiesgo: false, causa: null };
 
+const FORMATO_FECHA = new Intl.DateTimeFormat("es-CO", { timeZone: "UTC" });
 function formato(fecha: Date): string {
-  return fecha.toLocaleDateString("es-CO", { timeZone: "UTC" });
+  return FORMATO_FECHA.format(fecha);
 }
 
 export function evaluarRiesgoDesercion(input: {

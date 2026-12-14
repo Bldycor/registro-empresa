@@ -26,6 +26,8 @@ const PROCESO_TERMINADO = new Set(["POR_CERTIFICAR", "CERTIFICADO", "DESERTADO"]
 // - el plazo ya venció y el proceso sigue abierto;
 // - la fecha fin (la propuesta en una alternativa, o la vigente del aprendiz) cae después del plazo.
 // Las fechas son días de calendario guardados a medianoche UTC; "hoy" es el día en Colombia.
+const FORMATO_PLAZO = new Intl.DateTimeFormat("es-CO", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" });
+
 export function advertenciaPlazoCulminacion(input: {
   plazo: Date | null;
   fechaFin: Date | null;
@@ -34,7 +36,7 @@ export function advertenciaPlazoCulminacion(input: {
 }): string | null {
   if (!input.plazo || (input.estado && PROCESO_TERMINADO.has(input.estado))) return null;
   const plazo = input.plazo.toISOString().slice(0, 10);
-  const texto = input.plazo.toLocaleDateString("es-CO", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" });
+  const texto = FORMATO_PLAZO.format(input.plazo);
   if (fechaEnColombia(input.hoy) > plazo) {
     return `Venció el plazo de 24 meses para culminar la etapa productiva (${texto}, Acuerdo 007 de 2012).`;
   }
