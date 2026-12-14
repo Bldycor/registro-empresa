@@ -17,7 +17,7 @@ export function LecturaCoordinacionVista({
   return (
     <section
       id={id}
-      className="flex scroll-mt-6 flex-col gap-5 rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900 print:break-before-page print:border-zinc-300"
+      className="flex scroll-mt-16 flex-col gap-5 rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900 print:break-before-page print:border-zinc-300"
     >
       <div className="flex flex-col gap-1">
         <p className="text-xs font-medium uppercase tracking-wide text-sena-oscuro dark:text-emerald-400">{l.resolucion}</p>

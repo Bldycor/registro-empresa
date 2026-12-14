@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { FiltrosActivos } from "@/components/filtros-activos";
-import { CampoFechaFiltro } from "@/components/campo-fecha-filtro";
+import { BarraFiltros, CAMPO_FILTRO, CampoSelect, EncabezadoConsulta, IndiceSecciones, RangoInicioEP } from "@/components/consulta-ui";
 import { SelectorCoordinacion } from "@/components/selector-coordinacion";
 import type { Reporte } from "@/lib/reportes";
 import { filtrosAQuery, describirFiltros, etiquetaCoordinacion } from "@/lib/reportes";
@@ -63,7 +63,23 @@ export function TableroFormacion({ r, informe, cierre }: { r: Reporte; informe: 
         </p>
       ) : (
         <>
+          <IndiceSecciones
+            etiqueta="Secciones del tablero"
+            secciones={[
+              ["pulso", "Pulso"],
+              ["atencion", "Atención"],
+              ["recorrido", "Recorrido"],
+              ["ritmo", "Ritmo"],
+              ["calidad", "Calidad"],
+              ["oportunidad", "Oportunidad"],
+              ["instructores", "Instructores"],
+              ["foco", r.filtros.programa ? "Por ficha" : "Por programa"],
+              ...(cierre ? ([["recomendaciones", "Recomendaciones"]] as [string, string][]) : []),
+            ]}
+          />
+          {/* Primero el resumen y a quién contactar (lo más accionable); después, el detalle. */}
           <Pulso s={s} total={total} enPractica={enPractica} terminaron={terminaron} />
+          <Atencion r={r} query={query} />
           <Recorrido r={r} total={total} />
           <Ritmo r={r} />
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -72,7 +88,6 @@ export function TableroFormacion({ r, informe, cierre }: { r: Reporte; informe: 
           </div>
           <Acompanamiento r={r} informe={informe} filtrado={filtrado} />
           <PorGrupo r={r} />
-          <Atencion r={r} query={query} />
           {cierre}
         </>
       )}
@@ -97,87 +112,49 @@ function Encabezado({ r, filtrado }: { r: Reporte; filtrado: boolean }) {
     minute: "2-digit",
   });
   return (
-    <header className="flex flex-wrap items-end justify-between gap-4">
-      <div className="flex flex-col gap-1">
-        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-emerald-700 dark:text-emerald-400">
-          Coordinación de Formación
-        </p>
-        <h1 className="text-2xl font-semibold text-zinc-900 [text-wrap:balance] dark:text-zinc-50 sm:text-3xl">
-          Tablero de la Etapa Productiva
-        </h1>
-        <p className="text-sm text-zinc-500 dark:text-zinc-400">
-          Corte al {corte} · {filtrado ? describirFiltros(r) : "Todo el centro"}
-        </p>
-      </div>
-      <ImprimirBoton />
-    </header>
+    <EncabezadoConsulta
+      titulo="Tablero de indicadores"
+      descripcion={`La etapa productiva resumida: cómo van los aprendices, a quién atender y dónde está el atraso. Corte al ${corte} · ${filtrado ? describirFiltros(r) : "todo el centro"}.`}
+      acciones={<ImprimirBoton />}
+    />
   );
 }
 
 function Filtros({ r, filtrado }: { r: Reporte; filtrado: boolean }) {
   const f = r.filtros;
-  const campo =
-    "rounded-md border border-zinc-300 bg-white px-2 py-1.5 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100";
   return (
-    <form
-      method="get"
-      className="flex flex-wrap items-end gap-2 rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900 print:hidden"
-    >
-      <label className="flex min-w-0 flex-col gap-1 text-xs text-zinc-500 dark:text-zinc-400">
-        Programa
-        <select name="programa" defaultValue={f.programa} className={`${campo} max-w-72`}>
-          <option value="">Todos los programas</option>
-          {r.opciones.programas.map((p) => (
-            <option key={p} value={p}>
-              {p}
-            </option>
-          ))}
-        </select>
-      </label>
-      <SelectorCoordinacion valor={f.coordinacion} className={campo} />
-      <label className="flex flex-col gap-1 text-xs text-zinc-500 dark:text-zinc-400">
-        Ficha
-        <select name="ficha" defaultValue={f.ficha} className={campo}>
-          <option value="">Todas</option>
-          {r.opciones.fichas.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
-      </label>
-      <CampoFechaFiltro label="Inicio de EP desde" name="desde" inicial={f.desde} />
-      <CampoFechaFiltro label="hasta" name="hasta" inicial={f.hasta} />
-      <button
-        type="submit"
-        className="rounded-md bg-sena px-4 py-1.5 text-sm font-medium text-white hover:bg-sena-oscuro dark:bg-sena dark:text-white"
-      >
-        Ver indicadores
-      </button>
-      {filtrado && (
-        <Link href="/formulario/formacion" className="px-2 py-1.5 text-sm text-zinc-600 underline dark:text-zinc-400">
-          Todo el centro
-        </Link>
-      )}
-    </form>
+    <BarraFiltros boton="Aplicar filtros" limpiarHref={filtrado ? "/formulario/formacion" : null}>
+      <CampoSelect
+        etiqueta="Programa"
+        name="programa"
+        valor={f.programa}
+        todos="Todos los programas"
+        opciones={r.opciones.programas.map((p) => ({ valor: p, texto: p }))}
+      />
+      <SelectorCoordinacion valor={f.coordinacion} className={CAMPO_FILTRO} etiquetaClassName="flex min-w-0 flex-col gap-1 text-xs text-zinc-500 dark:text-zinc-400" />
+      <CampoSelect etiqueta="Ficha" name="ficha" valor={f.ficha} todos="Todas" opciones={r.opciones.fichas.map((c) => ({ valor: c, texto: c }))} />
+      <RangoInicioEP desde={f.desde} hasta={f.hasta} />
+    </BarraFiltros>
   );
 }
 
 // ---- Bloques --------------------------------------------------------------------------------
 
 function Bloque({
+  id,
   pregunta,
   titulo,
   children,
   accion,
 }: {
+  id: string;
   pregunta: string;
   titulo: string;
   children: React.ReactNode;
   accion?: { href: string; texto: string };
 }) {
   return (
-    <section className="flex flex-col gap-4 rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900 print:break-inside-avoid print:border-zinc-300">
+    <section id={id} className="flex scroll-mt-16 flex-col gap-4 rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900 print:break-inside-avoid print:border-zinc-300">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
           <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">{pregunta}</p>
@@ -216,7 +193,7 @@ function Pulso({
     .filter(Boolean)
     .join(" ");
   return (
-    <Bloque pregunta="¿Cómo van los aprendices?" titulo="El pulso de la etapa productiva">
+    <Bloque id="pulso" pregunta="¿Cómo van los aprendices?" titulo="El pulso de la etapa productiva">
       <p className="max-w-3xl text-lg leading-snug text-zinc-800 [text-wrap:pretty] dark:text-zinc-100">{frase}</p>
 
       <div className="flex flex-col gap-2">
@@ -282,7 +259,7 @@ function Recorrido({ r, total }: { r: Reporte; total: number }) {
   const peor = evidencias.reduce((a, b) => (b.atrasada > a.atrasada ? b : a), evidencias[0]);
   const cuello = peor && peor.atrasada > 0 ? peor.clave : null;
   return (
-    <Bloque pregunta="¿Cuánto se ha avanzado y dónde se atasca?" titulo="Recorrido de las seis evidencias">
+    <Bloque id="recorrido" pregunta="¿Cuánto se ha avanzado y dónde se atasca?" titulo="Recorrido de las seis evidencias">
       <ol className="relative grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
         {/* La línea que une las seis estaciones, solo cuando caben en una fila. */}
         <span aria-hidden className="absolute left-0 right-0 top-[18px] hidden h-0.5 bg-zinc-200 dark:bg-zinc-700 lg:block" />
@@ -381,7 +358,7 @@ function Ritmo({ r }: { r: Reporte }) {
         };
       })();
   return (
-    <Bloque pregunta="¿Vamos al ritmo esperado?" titulo="Curva de avance de las bitácoras">
+    <Bloque id="ritmo" pregunta="¿Vamos al ritmo esperado?" titulo="Curva de avance de las bitácoras">
       <p className="text-xs text-zinc-500 dark:text-zinc-400">
         Al cierre de cada mes: cuántas bitácoras debían estar entregadas según el plan de cada aprendiz (una por mes desde su
         inicio), cuántas se entregaron y cuántas tienen aval. Pasa el puntero o usa las flechas para ver cada mes.
@@ -478,7 +455,7 @@ function Calidad({ r }: { r: Reporte }) {
   const { rubrica, momento3, planesMejoramiento: pm } = r.metricas;
   const satisfactorio = pct(rubrica.satisfactorio, rubrica.valoradas);
   return (
-    <Bloque pregunta="¿Qué tan bien se están formando?" titulo="Calidad de la formación">
+    <Bloque id="calidad" pregunta="¿Qué tan bien se están formando?" titulo="Calidad de la formación">
       <Indicador
         nombre="Criterios en «Satisfactorio»"
         valor={fmtPct(satisfactorio)}
@@ -514,7 +491,7 @@ function Oportunidad({ r }: { r: Reporte }) {
   const aTiempo = pct(b.aTiempo, medidas);
   const enPlazo = pct(n.total - n.fueraDePlazo, n.total);
   return (
-    <Bloque pregunta="¿Se cumple a tiempo?" titulo="Oportunidad y cumplimiento">
+    <Bloque id="oportunidad" pregunta="¿Se cumple a tiempo?" titulo="Oportunidad y cumplimiento">
       <Indicador
         nombre="Bitácoras entregadas a tiempo"
         valor={fmtPct(aTiempo)}
@@ -589,6 +566,7 @@ function Acompanamiento({ r, informe, filtrado }: { r: Reporte; informe: Informe
 
   return (
     <Bloque
+      id="instructores"
       pregunta="¿Cómo acompañan los instructores?"
       titulo={`Acompañamiento de los instructores${
         r.filtros.coordinacion ? ` · ${etiquetaCoordinacion(r.filtros.coordinacion)}` : filtrado ? " · todo el centro" : ""
@@ -639,6 +617,7 @@ function PorGrupo({ r }: { r: Reporte }) {
   );
   return (
     <Bloque
+      id="foco"
       pregunta="¿Dónde hay que poner el foco?"
       titulo={porFicha ? "Por ficha" : "Por programa de formación"}
       accion={{ href: `/formulario/reportes${porFicha ? "#por-ficha" : "#por-programa"}`, texto: "Ver el consolidado completo" }}
@@ -706,6 +685,7 @@ function Atencion({ r, query }: { r: Reporte; query: string }) {
   const lista = r.cumplimiento.enRiesgo;
   return (
     <Bloque
+      id="atencion"
       pregunta="¿A quién hay que contactar primero?"
       titulo={`Quiénes requieren atención (${lista.length})`}
       accion={

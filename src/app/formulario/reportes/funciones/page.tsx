@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth-guards";
 import { construirInformeFunciones, type InformeFunciones, type Relacion } from "@/lib/informe-funciones";
 import { ImprimirBoton } from "@/components/imprimir-boton";
+import { BarraFiltros, CampoSelect, EncabezadoConsulta, IndiceSecciones } from "@/components/consulta-ui";
 
 export const dynamic = "force-dynamic";
 
@@ -23,15 +24,13 @@ const RELACION: Record<Relacion, { etiqueta: string; clase: string; icono: strin
 const pct = (n: number, d: number) => (d ? `${Math.round((n / d) * 100)} %` : "—");
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 
-const campo =
-  "rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm dark:border-zinc-700 dark:bg-zinc-950";
 const th =
   "border-b border-zinc-200 px-2 py-1.5 text-left text-xs font-medium uppercase tracking-wide text-zinc-500 dark:border-zinc-800 dark:text-zinc-400";
 const td = "border-b border-zinc-100 px-2 py-2 align-top text-sm text-zinc-800 dark:border-zinc-800 dark:text-zinc-200";
 
 function Tarjeta({ titulo, descripcion, id, children }: { titulo: string; descripcion?: string; id?: string; children: React.ReactNode }) {
   return (
-    <section id={id} className="scroll-mt-4 rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900 print:break-inside-avoid print:border-zinc-300">
+    <section id={id} className="scroll-mt-16 rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900 print:break-inside-avoid print:border-zinc-300">
       <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-50">{titulo}</h2>
       {descripcion && <p className="mb-4 max-w-3xl text-sm text-zinc-500 dark:text-zinc-400">{descripcion}</p>}
       {children}
@@ -39,7 +38,21 @@ function Tarjeta({ titulo, descripcion, id, children }: { titulo: string; descri
   );
 }
 
-function Indicador({ etiqueta, valor, detalle, atencion = false }: { etiqueta: string; valor: string | number; detalle: string; atencion?: boolean }) {
+// Cada tarjeta muestra la cantidad y, cuando es parte de un total, su porcentaje al lado (como el
+// pulso del tablero): así ninguna se lee como porcentaje y la vecina como conteo.
+function Indicador({
+  etiqueta,
+  valor,
+  porcentaje,
+  detalle,
+  atencion = false,
+}: {
+  etiqueta: string;
+  valor: string | number;
+  porcentaje?: string;
+  detalle: string;
+  atencion?: boolean;
+}) {
   return (
     <div
       className={`rounded-xl border px-4 py-3 ${
@@ -56,7 +69,10 @@ function Indicador({ etiqueta, valor, detalle, atencion = false }: { etiqueta: s
         )}
         {etiqueta}
       </p>
-      <p className="mt-1 text-3xl font-semibold tabular-nums text-zinc-900 dark:text-zinc-50">{valor}</p>
+      <p className="mt-1 flex items-baseline gap-2 tabular-nums">
+        <span className="text-3xl font-semibold text-zinc-900 dark:text-zinc-50">{valor}</span>
+        {porcentaje && <span className="text-sm text-zinc-500 dark:text-zinc-400">{porcentaje}</span>}
+      </p>
       <p className="text-xs text-zinc-500 dark:text-zinc-400">{detalle}</p>
     </div>
   );
@@ -121,6 +137,40 @@ function LeyendaRelacion() {
   );
 }
 
+// Qué significa cada clasificación, dicho una vez arriba: es la base de las decisiones curriculares
+// que se toman con este informe, así que no debe quedar a interpretación.
+const SIGNIFICADO: Record<Relacion, string> = {
+  coincide: "Por las palabras de la función, se parece a una competencia técnica del programa.",
+  declarada: "El aprendiz la relacionó con una competencia en su bitácora, pero el texto no se parece a ella.",
+  ninguna: "Ninguna competencia técnica del programa la describe: es la señal para revisar el diseño curricular.",
+};
+
+function ComoLeer() {
+  return (
+    <details className="rounded-xl border border-zinc-200 bg-white px-4 py-3 text-sm dark:border-zinc-800 dark:bg-zinc-900 print:hidden" open>
+      <summary className="cursor-pointer font-medium text-zinc-900 dark:text-zinc-50">Cómo leer este informe</summary>
+      <ul className="mt-3 grid gap-2 sm:grid-cols-3">
+        {(Object.keys(RELACION) as Relacion[]).map((k) => (
+          <li key={k} className="flex gap-2 rounded-lg border border-zinc-100 px-3 py-2 dark:border-zinc-800">
+            <span aria-hidden className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-sm ${RELACION[k].clase}`} />
+            <span>
+              <span className="font-medium text-zinc-900 dark:text-zinc-100">
+                {RELACION[k].icono} {RELACION[k].etiqueta}.
+              </span>{" "}
+              <span className="text-zinc-600 dark:text-zinc-300">{SIGNIFICADO[k]}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
+        La comparación es por palabras clave, sin inteligencia artificial: sale solo de lo que registran los aprendices y
+        del catálogo de competencias. Las recomendaciones son puntos de partida para el equipo curricular; verifícalas en
+        el detalle por ficha.
+      </p>
+    </details>
+  );
+}
+
 const ICONO_RECOMENDACION: Record<string, { icono: string; titulo: string }> = {
   datos: { icono: "ℹ️", titulo: "Alcance del análisis" },
   brecha: { icono: "🧩", titulo: "Función no contemplada en las competencias" },
@@ -154,60 +204,38 @@ export default async function InformeFuncionesPage({
   return (
     <div className="flex flex-1 flex-col px-4 py-8 sm:px-8 print:px-0 print:py-0">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 print:text-black">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-sena">Consultas</p>
-            <h1 className="text-2xl font-semibold text-zinc-900 dark:text-zinc-50">Funciones en la empresa</h1>
-            <p className="max-w-3xl text-sm text-zinc-500 dark:text-zinc-400">
-              Qué hacen los aprendices en su práctica —lo asignado en el plan del Momento 1 y lo que
-              reportan en sus bitácoras—, comparado con las competencias técnicas de su programa.
-            </p>
-          </div>
-          <div className="flex gap-2 print:hidden">
-            <Link
-              href="/formulario/reportes"
-              className="rounded-md border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
-            >
-              Otros reportes
-            </Link>
-            <ImprimirBoton />
-          </div>
-        </div>
+        <EncabezadoConsulta
+          titulo="Funciones en la empresa"
+          descripcion="Qué hacen los aprendices en su práctica —lo asignado en el plan del Momento 1 y lo que reportan en sus bitácoras—, comparado con las competencias técnicas de su programa."
+          acciones={<ImprimirBoton />}
+        />
 
-        <form method="get" className="flex flex-wrap items-end gap-2 rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900 print:hidden">
-          <label className="flex flex-col gap-1 text-xs text-zinc-500 dark:text-zinc-400">
-            Programa de formación
-            <select name="programa" defaultValue={r.filtros.programa} className={`${campo} max-w-80`}>
-              <option value="">Todos</option>
-              {r.opciones.programas.map((p) => (
-                <option key={p} value={p}>
-                  {p}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="flex flex-col gap-1 text-xs text-zinc-500 dark:text-zinc-400">
-            Ficha
-            <select name="ficha" defaultValue={r.filtros.ficha} className={campo}>
-              <option value="">Todas</option>
-              {r.opciones.fichas.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button type="submit" className="rounded-md bg-sena px-4 py-1.5 text-sm font-medium text-white hover:bg-sena-oscuro">
-            Aplicar filtros
-          </button>
-          {hayFiltros && (
-            <Link href="/formulario/reportes/funciones" className="px-2 py-1.5 text-sm text-zinc-600 underline dark:text-zinc-400">
-              Quitar filtros
-            </Link>
-          )}
-        </form>
+        <BarraFiltros boton="Aplicar filtros" limpiarHref={hayFiltros ? "/formulario/reportes/funciones" : null}>
+          <CampoSelect
+            etiqueta="Programa de formación"
+            name="programa"
+            valor={r.filtros.programa}
+            todos="Todos los programas"
+            opciones={r.opciones.programas.map((p) => ({ valor: p, texto: p }))}
+          />
+          <CampoSelect etiqueta="Ficha" name="ficha" valor={r.filtros.ficha} todos="Todas" opciones={r.opciones.fichas.map((c) => ({ valor: c, texto: c }))} />
+        </BarraFiltros>
 
-        <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+        {k.funciones > 0 && (
+          <IndiceSecciones
+            etiqueta="Secciones del informe"
+            secciones={[
+              ["resumen", "Resumen"],
+              ["recomendaciones", "Recomendaciones"],
+              ["comunes", "Lo más común"],
+              ["por-programa", "Por programa"],
+              ["por-ficha", "Por ficha"],
+              ["detalle", "Detalle"],
+            ]}
+          />
+        )}
+
+        <div id="resumen" className="grid scroll-mt-16 grid-cols-2 gap-2 lg:grid-cols-4">
           <Indicador
             etiqueta="Funciones analizadas"
             valor={k.funciones}
@@ -219,17 +247,21 @@ export default async function InformeFuncionesPage({
             detalle={`de ${plural(k.aprendices, "aprendiz", "aprendices")} · ${plural(k.fichas, "ficha", "fichas")}`}
           />
           <Indicador
-            etiqueta="Coinciden con competencias"
-            valor={pct(k.cobertura.coincide, k.funciones)}
-            detalle={`${k.cobertura.coincide} funciones se parecen a una competencia técnica`}
+            etiqueta="Coinciden con una competencia"
+            valor={k.cobertura.coincide}
+            porcentaje={pct(k.cobertura.coincide, k.funciones)}
+            detalle="Por su contenido se parecen a una competencia técnica del programa"
           />
           <Indicador
-            etiqueta="No contempladas"
+            etiqueta="Sin coincidencia por contenido"
             valor={noContempladas}
-            detalle="Sin competencia técnica que las describa"
+            porcentaje={pct(noContempladas, k.funciones)}
+            detalle={`Elegidas solo por el aprendiz: ${k.cobertura.declarada} · No contempladas: ${k.cobertura.ninguna}`}
             atencion={noContempladas > 0}
           />
         </div>
+
+        {k.funciones > 0 && <ComoLeer />}
 
         {k.funciones === 0 ? (
           <Tarjeta titulo="Todavía no hay funciones para analizar">
@@ -240,7 +272,34 @@ export default async function InformeFuncionesPage({
           </Tarjeta>
         ) : (
           <>
-            <div className="grid gap-4 lg:grid-cols-2">
+            <Tarjeta
+              id="recomendaciones"
+              titulo="Recomendaciones para el programa de formación"
+              descripcion="Salen de comparar lo que hacen los aprendices con el catálogo de competencias. Son puntos de partida para el equipo curricular, no conclusiones: revísalas con el detalle por programa y por ficha."
+            >
+              {r.recomendaciones.length === 0 ? (
+                <p className="text-sm text-zinc-500 dark:text-zinc-400">Sin recomendaciones: las funciones reportadas coinciden con las competencias.</p>
+              ) : (
+                <ul className="flex flex-col gap-2">
+                  {r.recomendaciones.map((rec, i) => (
+                    <li key={i} className="flex gap-3 rounded-lg border border-zinc-200 px-3 py-2 dark:border-zinc-800">
+                      <span aria-hidden className="text-lg leading-6">
+                        {ICONO_RECOMENDACION[rec.tipo]?.icono}
+                      </span>
+                      <div>
+                        <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
+                          {ICONO_RECOMENDACION[rec.tipo]?.titulo}
+                          {rec.programa && <> · {rec.programa}</>}
+                        </p>
+                        <p className="text-sm text-zinc-800 dark:text-zinc-200">{rec.texto}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Tarjeta>
+
+            <div id="comunes" className="grid scroll-mt-16 gap-4 lg:grid-cols-2">
               <Tarjeta titulo="Funciones más comunes" descripcion="Las funciones con las mismas palabras clave se cuentan juntas. Ordenadas por cuántos aprendices las hacen.">
                 <Barras
                   filas={r.funcionesComunes.map((f) => ({
@@ -278,6 +337,7 @@ export default async function InformeFuncionesPage({
               </Tarjeta>
             </div>
 
+            <div id="por-programa" className="flex scroll-mt-16 flex-col gap-4">
             {r.porPrograma.map((p) => (
               <Tarjeta
                 key={p.programa}
@@ -339,7 +399,9 @@ export default async function InformeFuncionesPage({
               </Tarjeta>
             ))}
 
-            <Tarjeta titulo="Por ficha" descripcion="Cada grupo de aprendices: cuántos registran funciones, cuáles son las principales y qué tanto coinciden con las competencias.">
+            </div>
+
+            <Tarjeta id="por-ficha" titulo="Por ficha" descripcion="Cada grupo de aprendices: cuántos registran funciones, cuáles son las principales y qué tanto coinciden con las competencias.">
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse tabular-nums">
                   <thead>
@@ -386,33 +448,7 @@ export default async function InformeFuncionesPage({
               </div>
             </Tarjeta>
 
-            <Tarjeta
-              titulo="Recomendaciones para el programa de formación"
-              descripcion="Salen de comparar lo que hacen los aprendices con el catálogo de competencias. Son puntos de partida para el equipo curricular, no conclusiones: revísalas con el detalle de abajo."
-            >
-              {r.recomendaciones.length === 0 ? (
-                <p className="text-sm text-zinc-500 dark:text-zinc-400">Sin recomendaciones: las funciones reportadas coinciden con las competencias.</p>
-              ) : (
-                <ul className="flex flex-col gap-2">
-                  {r.recomendaciones.map((rec, i) => (
-                    <li key={i} className="flex gap-3 rounded-lg border border-zinc-200 px-3 py-2 dark:border-zinc-800">
-                      <span aria-hidden className="text-lg leading-6">
-                        {ICONO_RECOMENDACION[rec.tipo]?.icono}
-                      </span>
-                      <div>
-                        <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
-                          {ICONO_RECOMENDACION[rec.tipo]?.titulo}
-                          {rec.programa && <> · {rec.programa}</>}
-                        </p>
-                        <p className="text-sm text-zinc-800 dark:text-zinc-200">{rec.texto}</p>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Tarjeta>
-
-            <Tarjeta titulo="Detalle por ficha" descripcion="Cada función con su origen y la competencia con la que se relaciona. Ábrelo para verificar el análisis.">
+            <Tarjeta id="detalle" titulo="Detalle por ficha" descripcion="Cada función con su origen y la competencia con la que se relaciona. Abre una ficha para verificar el análisis.">
               <div className="flex flex-col gap-2">
                 {r.porFicha
                   .filter((f) => f.funciones.length)
