@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
-import { calcularPlazo, type EstadoPlazo } from "@/lib/plazos-institucionales";
+import type { EstadoPlazo } from "@/lib/plazos-institucionales";
+import { plazoBitacoraNovedad, plazoRegistroNovedad } from "@/lib/novedades-plazos";
 import {
   motivoAplazamientoEPLabel,
   motivoInterrupcionEPLabel,
@@ -20,8 +21,14 @@ import {
 // últimas se les mide el plazo de registro con la fecha del hecho frente a la de radicación; no
 // llevan el de bitácora, porque no se anotan ahí sino en su propio formato.
 
-export const PLAZO_REGISTRO_NOVEDAD_HABILES = 3;
-export const PLAZO_BITACORA_NOVEDAD_HABILES = 5;
+// Los plazos van en `novedades-plazos.ts`, sin base de datos, para poder probarlos y usarlos en las
+// alertas (13 dic 2026).
+export {
+  PLAZO_BITACORA_NOVEDAD_HABILES,
+  PLAZO_REGISTRO_NOVEDAD_HABILES,
+  plazoBitacoraNovedad,
+  plazoRegistroNovedad,
+} from "@/lib/novedades-plazos";
 
 export type OrigenNovedad = "NOVEDAD" | "INTERRUPCION" | "APLAZAMIENTO";
 
@@ -71,33 +78,6 @@ function datosAprendiz(u: AprendizNovedad) {
   };
 }
 
-// El día del hecho es un día de calendario guardado a medianoche UTC. `calcularPlazo` lo traduce a
-// día de Colombia (UTC−5), así que hay que situarlo dentro de ese mismo día allá: a medianoche
-// UTC, Colombia todavía va en el día anterior, y el plazo salía con un día de más.
-const MEDIO_DIA_MS = 12 * 60 * 60 * 1000;
-
-function diaDelHecho(fecha: Date): Date {
-  return new Date(fecha.getTime() + MEDIO_DIA_MS);
-}
-
-// El plazo de registro se mide contra el día en que se registró, no contra hoy: una vez
-// registrada, el resultado ya no cambia.
-export function plazoRegistroNovedad(fechaHecho: Date, registradaEn: Date): EstadoPlazo | null {
-  return calcularPlazo({
-    desde: diaDelHecho(fechaHecho),
-    hoy: registradaEn,
-    limite: PLAZO_REGISTRO_NOVEDAD_HABILES,
-  });
-}
-
-// El de bitácora sigue corriendo mientras nadie deje la constancia.
-export function plazoBitacoraNovedad(fechaHecho: Date, anotadaEn: Date | null, hoy: Date): EstadoPlazo | null {
-  return calcularPlazo({
-    desde: diaDelHecho(fechaHecho),
-    hoy: anotadaEn ?? hoy,
-    limite: PLAZO_BITACORA_NOVEDAD_HABILES,
-  });
-}
 
 export async function cargarNovedades(
   filtro: { userId?: string; instructorId?: string },

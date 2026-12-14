@@ -76,6 +76,7 @@ src/
     reuniones.ts                  # títulos, destinatarios y choques de horario de las reuniones
     expediente.ts                 # expediente de un aprendiz (vista y PDF)
     anotaciones-pdf-reglas.ts     # quién ve y quién anota el PDF de una evidencia (puro)
+    alertas-reglas.ts             # alertas por causal de un aprendiz (puro; consulta en alertas.ts)
     reportes.ts                   # los tres reportes y sus filtros (pantalla y Excel)
     validations.ts                # esquemas Zod, enums y etiquetas
 prisma/schema.prisma              # única fuente de verdad del modelo de datos
@@ -283,6 +284,14 @@ docs/                             # requisitos y plan
 - **Visor:** modal con el PDF dibujado por pdfjs en el navegador, pines numerados en orden de lectura (ámbar = borrador, azul = publicada) y la lista al lado. Se carga con `next/dynamic` y `ssr: false`: importarlo directo metía pdfjs en el paquete del servidor, donde es externo por los lectores de PDF, y Turbopack avisaba «Package pdfjs-dist can't be external». El PDF pasa por `GET /api/anotaciones/pdf`, que comprueba el permiso, verifica que sea PDF y no lo guarda.
 - **Dónde está el botón:** «Anotaciones en el PDF» en los paneles de revisión (alternativas, formalizaciones, bitácoras, certificación y la rúbrica de Evaluaciones); «Ver anotaciones del revisor (N)» en las pantallas del aprendiz y en el expediente, solo cuando hay publicadas (`soloSiHay`).
 - Pruebas en `tests/anotaciones-pdf.test.mjs`. **En producción hay que aplicar la migración antes de desplegar**, con la conexión directa de Neon.
+
+**Alertas por causal** (13 dic 2026, decisiones del usuario; punto 2 de la hoja de ruta; reglas puras en `src/lib/alertas-reglas.ts`, consulta en `src/lib/alertas.ts`, pantalla `/formulario/alertas`; sin migración):
+- **Qué:** una sola lista con los aprendices que hoy tienen algo que atender, **agrupados por causal** con su conteo, el detalle de cada alerta, el enlace al expediente y a la pantalla donde se resuelve. **No inventa reglas:** reúne las que SEPA ya aplica en otras pantallas.
+- **Causales**, en este orden (`CAUSALES_ALERTA`): riesgo de deserción (`evaluarRiesgoDesercion`), plazo de 24 meses (`advertenciaPlazoCulminacion`), causal de llamado de atención (`calcularVencimientos` + `causalDelLlamado`, con la fecha del último llamado), planes de mejoramiento (vigente con el plazo vencido, `NO_CUMPLIDO` o `DEVUELTO`), evidencias atrasadas (el semáforo, `calcularSeguimiento`), evidencias rechazadas o Momentos devueltos que el aprendiz no ha vuelto a enviar, y novedades fuera de plazo (registro después de 3 días hábiles, sin anotar en la bitácora pasados 5, y el registro tardío de aplazamientos e interrupciones). Los plazos de las novedades se movieron a `src/lib/novedades-plazos.ts` (puro, reexportado desde `novedades.ts`) para poder usarlos aquí y probarlos.
+- **Quién la ve:** el instructor, los aprendices de **sus** fichas (incluida la del caso de entrenamiento, para practicar), en su grupo Seguimiento; Coordinación de EP y el admin, **todo el centro** (en el grupo Aprendices); Coordinación de Formación, todo el centro en solo lectura (en Consultas). Fuera del instructor se excluye el caso de entrenamiento y hay filtros por ficha, instructor y coordinación (formulario GET).
+- **Solo en pantalla:** se calcula al leer; no guarda estado, no suma contadores al menú ni envía correos. Los procesos cerrados (Certificado o Desertó) no tienen alertas.
+- **Enlaces** (`enlaceResolver`): el instructor va a la pantalla de la evidencia centrada en el aprendiz (`?aprendiz=`), a Planes, Novedades o Seguimiento (llamado); Coordinación y Admin, a Alternativas, Planes o Aprendices (deserción); Coordinación de Formación, solo al expediente.
+- Pruebas en `tests/alertas.test.mjs`. Probado en local sobre PGlite con el caso de entrenamiento (instructor y administrador; la aprendiz es redirigida).
 
 ## Roadmap
 

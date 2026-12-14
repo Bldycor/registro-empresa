@@ -22,6 +22,7 @@ const gruposCoordinacion = (estructuraExtra: Grupo["items"] = []): Grupo[] => [
     icono: "🎓",
     items: [
       { href: "/formulario/coordinador/aprendices", label: "Aprendices" },
+      { href: "/formulario/alertas", label: "Alertas" },
       { href: "/formulario/coordinador/alternativas", label: "Alternativas EP" },
     ],
   },
@@ -80,6 +81,7 @@ const roleNav: Record<string, Grupo[]> = {
       icono: "🚦",
       items: [
         { href: "/formulario/instructor/seguimiento", label: "Seguimiento" },
+        { href: "/formulario/alertas", label: "Alertas" },
         { href: "/formulario/instructor/aprendices", label: "Aprendices" },
       ],
     },
@@ -136,6 +138,7 @@ const roleNav: Record<string, Grupo[]> = {
       titulo: "Consultas",
       icono: "📊",
       items: [
+        { href: "/formulario/alertas", label: "Alertas" },
         { href: "/formulario/reportes", label: "Reportes" },
         { href: "/formulario/reportes/instructores", label: "Gestión de instructores" },
         { href: "/formulario/reportes/funciones", label: "Funciones en la empresa" },

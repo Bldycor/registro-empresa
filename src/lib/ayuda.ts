@@ -83,6 +83,10 @@ const INSTRUCTOR: GuiaRol = {
           que: "El semáforo de las seis evidencias de cada aprendiz: qué está completo, atrasado, próximo a vencer o pendiente. Cuando las seis quedan avaladas aparece la casilla para marcarlo «Por certificar», que le envía el correo con los requisitos. A quien tiene entregas por cumplir (bitácoras y Momentos) le ves la lista debajo de su tarjeta: marca su casilla —o la de arriba para todos los que ves, filtrando antes por ficha— y «Enviar recordatorio» le manda por correo lo que le falta. Cuando una entrega lleva más de 15 días vencida, o hay dos vencidas a la vez, aparece «Llamado de atención verbal»: envía al aprendiz un correo redactado con el reglamento del aprendiz (Acuerdo 009), con copia a ti y a Coordinación, y queda registrado para el plan de mejoramiento.",
         },
         {
+          opcion: "Alertas",
+          que: "Los aprendices de tus fichas que hoy tienen algo que atender, agrupados por causa: riesgo de deserción, plazo de 24 meses, causal de llamado de atención, planes de mejoramiento vencidos, no cumplidos o devueltos, evidencias atrasadas, evidencias rechazadas que no han vuelto a enviar y novedades fuera de plazo. Usa las mismas reglas de las demás pantallas; cada fila lleva al expediente y a la pantalla donde se resuelve. Solo consulta: no envía correos.",
+        },
+        {
           opcion: "Aprendices",
           que: "La lista de aprendices. Los de tus fichas quedan marcados como evaluables: ahí corriges su fecha de inicio y fin de etapa productiva y cuántas bitácoras le corresponden, uno a uno o para toda la ficha.",
         },
@@ -195,6 +199,10 @@ const COORDINADOR: GuiaRol = {
           que: "Creas, editas o importas aprendices y les asignas ficha. Aquí registras los requisitos de aval (resultados de la etapa lectiva, autorización de MinTrabajo) y declaras la deserción cuando corresponde, con su causa.",
         },
         {
+          opcion: "Alertas",
+          que: "Los aprendices del centro que hoy tienen algo que atender, agrupados por causa (riesgo de deserción, plazo de 24 meses, causal de llamado de atención, planes de mejoramiento, evidencias atrasadas o rechazadas sin volver a enviar y novedades fuera de plazo), con filtros por ficha, instructor y coordinación. Cada fila lleva al expediente y, cuando te toca actuar, a la pantalla donde se resuelve. Solo consulta.",
+        },
+        {
           opcion: "Alternativas EP",
           que: "Avalas o devuelves la selección o modificación de alternativa (GFPI-F-165). Si falta algún requisito, puedes avalar igual dejando constancia escrita. Después anotas la fecha en que la registraste en SofiaPlus.",
         },
@@ -277,6 +285,10 @@ const COORDINACION_FORMACION: GuiaRol = {
     {
       titulo: "Consultas",
       opciones: [
+        {
+          opcion: "Alertas",
+          que: "Los aprendices del centro que hoy tienen algo que atender, agrupados por causa, con filtros por ficha, instructor y coordinación, y el enlace al expediente de cada uno. Solo consulta.",
+        },
         {
           opcion: "Reportes",
           que: "El detalle detrás del tablero: panorama, métricas explicadas, cumplimiento por evidencia, consolidados por ficha y programa y el listado por aprendiz, con los mismos filtros. Se descarga en Excel o en PDF.",
@@ -392,6 +404,10 @@ export const ayudaMenu: Record<string, { icono: string; resumen: string }> = {
   "/formulario/etapa-productiva/expediente": {
     icono: "🗂️",
     resumen: "Todo tu proceso en una página, lista para guardar en PDF.",
+  },
+  "/formulario/alertas": {
+    icono: "🚨",
+    resumen: "Quiénes tienen algo que atender hoy, agrupados por causa.",
   },
   // Instructor
   "/formulario/instructor/seguimiento": {
